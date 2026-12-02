@@ -32,7 +32,6 @@ I use __Intervals.icu__ for planning and analysis. It's free, powerful, and high
 
 - ![The Outsiders](https://assets.tylernguyen.wiki/logos/theOutsiders-light.webp#only-light){ .twemoji } ![The Outsiders](https://assets.tylernguyen.wiki/logos/theOutsiders-dark.webp#only-dark){ .twemoji } [The Outsiders :lucide-arrow-up-right:](https://www.theoutsiders.app/)
 - ![MacroFactor](https://assets.tylernguyen.wiki/logos/Macrofactor.webp){ .twemoji } [MacroFactor :lucide-arrow-up-right:](https://macrofactorapp.com/)
-- ![Train](https://assets.tylernguyen.wiki/logos/Motra.webp){ .twemoji } [Motra (formerly Train) :lucide-arrow-up-right:](https://trainfitness.ai/)
 - ![Garmin Connect](https://assets.tylernguyen.wiki/logos/GarminConnect.webp){ .twemoji } [Garmin Connect :lucide-arrow-up-right:](https://connect.garmin.com/)
 
 Nowadays, I only use this app for my Garmin Index S2 Scale. I don't particularly like the Garmin ecosystem, and much prefer to stay within ![Apple HealthKit](https://assets.tylernguyen.wiki/logos/Apple_HealthKit.webp){ .twemoji } Apple HealthKit.
