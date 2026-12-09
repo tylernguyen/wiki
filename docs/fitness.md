@@ -11,10 +11,7 @@ I do try to exercise regularly and keep track of what I eat. Swimming is my favo
 
 ## Electronics
 
-- :simple-apple:{ .foreground} __Apple Watch Ultra 1st Gen__
-
-I'm very satisfied with the Apple Watch Ultra 1st Gen. It's a great balance between iPhone companion and fitness tracker. Importantly, the battery life of the Ultra means that I don't have to pay too much mind to charging. I don't foresee an upgrade anytime soon.
-
+- :simple-apple:{ .foreground} __Apple Watch Ultra 4th Gen__
 - :simple-apple:{ .foreground} __Apple AirPods Pro 3__
 - __Shokz OpenSwim__
 - __Tymewear VitalPro__
