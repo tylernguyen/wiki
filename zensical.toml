@@ -41,6 +41,7 @@ extra_css = [
 ]
 extra_javascript = [
     #"javascripts/consent.js",
+    "javascripts/mahjong.js",
     "javascripts/tablesort.min.js",
     "javascripts/tablesort.js"
 ]

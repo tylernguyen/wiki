@@ -11,11 +11,19 @@
     --mahjong-error-bg: #fee2e2;
     --mahjong-error-border: #ef4444;
     --mahjong-error-color: #991b1b;
+    --mahjong-paifu-call: #2563eb;
+    --mahjong-paifu-deal-in: #dc2626;
+    --mahjong-paifu-kan: #9333ea;
+    --mahjong-paifu-riichi: #f59e0b;
+    --mahjong-paifu-ryuukyoku: #6b7280;
+    --mahjong-paifu-turn: #9ca3af;
+    --mahjong-paifu-win: #15803d;
     --mahjong-seat-bg: #d9d9d9;
     --mahjong-table-center-bg: rgba(0, 0, 0, 0.18);
     --mahjong-tile-bg: #f5f0eb;
     --mahjong-tile-depth: 10px;
     --mahjong-tile-highlight: #e6194b;
+    --mahjong-tile-last: #f59e0b;
     --mahjong-tile-border: #cfcfcf;
     --mahjong-tile-shadow: rgba(0, 0, 0, 0.35);
     --mahjong-tile-back: #e7b246;
@@ -32,6 +40,13 @@
     --mahjong-error-bg: #450a0a;
     --mahjong-error-border: #dc2626;
     --mahjong-error-color: #fca5a5;
+    --mahjong-paifu-call: #60a5fa;
+    --mahjong-paifu-deal-in: #f87171;
+    --mahjong-paifu-kan: #c084fc;
+    --mahjong-paifu-riichi: #fbbf24;
+    --mahjong-paifu-ryuukyoku: #9ca3af;
+    --mahjong-paifu-turn: #6b7280;
+    --mahjong-paifu-win: #4ade80;
     --mahjong-seat-bg: #4a4a4a;
     --mahjong-table-center-bg: rgba(255, 255, 255, 0.08);
     --mahjong-tile-bg: #262626;
@@ -1190,6 +1205,512 @@ symbol[id^="mj-marker-"] {
 .mahjong-player-toimen .mahjong-discard-row:nth-child(2) { z-index: 2; }
 .mahjong-player-toimen .mahjong-discard-row:nth-child(3) { z-index: 1; }
 
+/* NOTE Player name - under the score, beside the wind marker, so the status row keeps its
+   width and stays clear of a third row of discards. A long name wraps at its spaces (e.g.
+   given and family name), and a word too long for the line is cut short. */
+.mahjong-seat:has(.mahjong-player-name) {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    column-gap: 0.4em;
+    row-gap: 0.15em;
+}
+
+.mahjong-seat:has(.mahjong-player-name) > .mahjong-seat-wind {
+    grid-row: span 2;
+}
+
+.mahjong-player-name {
+    grid-column: -2;
+    max-width: 7em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: normal;
+    text-align: start; /* beside the wind marker, even if the page centers its text */
+    font-size: 0.75em;
+    line-height: 1.1;
+}
+
+/* NOTE Paifu viewer - below the table, the latest action, the controls and the round's result.
+   The controls stay hidden until mahjong.js runs, leaving a still board without it. */
+.mahjong-paifu:focus-visible {
+    outline: 2px solid var(--mahjong-tile-highlight);
+    outline-offset: 4px;
+}
+
+.mahjong-paifu-controls {
+    /* The nav's layout follows the viewer's width, not the screen's (sidebars narrow it too). */
+    container: mahjong-paifu / inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+    margin-top: 0.75em;
+    font-size: 0.8rem;
+    color: var(--mahjong-caption-color);
+}
+
+/* The viewer's panels set their own display, which would otherwise win over hidden. */
+.mahjong-paifu [hidden] {
+    display: none !important;
+}
+
+/* Play in the middle column, centered on the figure, with equal columns either side: the round
+   at the left edge and the backward steps against Play; the forward steps, speed and counter
+   after it, and the hands toggle at the right edge. */
+.mahjong-paifu-nav {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 0.4em 0.3em;
+}
+
+.mahjong-paifu-side {
+    display: flex;
+    align-items: center;
+    gap: 0.4em 0.3em;
+}
+
+.mahjong-paifu-side-start {
+    justify-content: flex-end;
+}
+
+.mahjong-paifu-round {
+    margin-right: auto;
+}
+
+.mahjong-paifu-hands {
+    margin-left: auto;
+}
+
+/* Too narrow for equal columns (they need about 648px at this font size): the step buttons
+   get a row to themselves, Play still in the middle, and below them the round at the left, the
+   hands toggle at the right, and the speed and counter between. */
+@container mahjong-paifu (max-width: 660px) {
+    .mahjong-paifu-nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .mahjong-paifu-side {
+        display: contents;
+    }
+
+    /* A full-width break after the step buttons (the last items in order 0). */
+    .mahjong-paifu-nav::after {
+        content: "";
+        flex-basis: 100%;
+        margin-top: -0.4em;
+    }
+
+    .mahjong-paifu-round,
+    .mahjong-paifu-speed,
+    .mahjong-paifu-hands,
+    .mahjong-paifu-counter {
+        order: 1;
+    }
+}
+
+.mahjong-paifu-button,
+.mahjong-paifu-round {
+    padding: 0.3em 0.5em;
+    font: inherit;
+    line-height: 1.2;
+    color: inherit;
+    background: var(--mahjong-seat-bg);
+    border: 0;
+    border-radius: 4px;
+}
+
+.mahjong-paifu-button {
+    min-width: 2.4em;
+    cursor: pointer;
+}
+
+/* Wide enough for "0.5×", so the row doesn't shift as the speed changes. */
+.mahjong-paifu-speed {
+    min-width: 3em;
+    font-variant-numeric: tabular-nums;
+}
+
+.mahjong-paifu-icon {
+    width: 1.15em;
+    height: 1.15em;
+    vertical-align: -0.2em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Toggles hold both icons, showing the one that applies. */
+.mahjong-paifu-play:not(.is-playing) .mahjong-paifu-icon-pause,
+.mahjong-paifu-play.is-playing .mahjong-paifu-icon-play,
+.mahjong-paifu-hands[aria-pressed="true"] .mahjong-paifu-icon-eye-off,
+.mahjong-paifu-hands[aria-pressed="false"] .mahjong-paifu-icon-eye {
+    display: none;
+}
+
+/* Clicking a seat makes that player the POV. (The players' boxes let the pointer through.) */
+.mahjong-paifu .mahjong-table .mahjong-seat {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.mahjong-paifu .mahjong-table .mahjong-player-self .mahjong-seat {
+    cursor: default;
+}
+
+.mahjong-paifu-button:hover:not(:disabled) {
+    filter: brightness(0.9);
+}
+
+.mahjong-paifu-button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* Timeline - a lane per player (names at the left, POV first) above the slider. Markers sit at
+   their step's place along the slider: inset by half its thumb, so they line up with its center. */
+/* On the figure, so the legend's swatches match the lanes' marks. */
+.mahjong-paifu {
+    --mahjong-paifu-inset: 8px;
+    --mahjong-paifu-lane-height: 10px;
+    --mahjong-paifu-mark-size: 8px;
+}
+
+.mahjong-paifu-timeline {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 0.6em;
+    width: 100%;
+    max-width: 44rem;
+    margin: 0 auto;
+}
+
+/* Placed explicitly, as the legend's button shares the names' cell. */
+.mahjong-paifu-names {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.mahjong-paifu-tracks {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.mahjong-paifu-names,
+.mahjong-paifu-lanes {
+    display: grid;
+    grid-auto-rows: var(--mahjong-paifu-lane-height);
+    row-gap: 4px;
+}
+
+.mahjong-paifu-name {
+    display: block;
+    justify-self: end;
+    max-width: 10em;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.85em;
+    line-height: var(--mahjong-paifu-lane-height);
+    text-align: end;
+    opacity: 0.7;
+}
+
+button.mahjong-paifu-name:hover,
+.mahjong-paifu-name:focus-visible,
+.mahjong-paifu-name.is-pov {
+    opacity: 1;
+}
+
+button.mahjong-paifu-name:hover:not(.is-pov) {
+    text-decoration: underline;
+}
+
+.mahjong-paifu-name.is-pov {
+    font-weight: 600;
+    cursor: default;
+}
+
+.mahjong-paifu-lanes {
+    position: relative;
+    cursor: pointer;
+}
+
+.mahjong-paifu-lane {
+    position: relative;
+    background: color-mix(in srgb, var(--mahjong-seat-bg) 50%, transparent);
+    border-radius: 2px;
+}
+
+.mahjong-paifu-mark,
+.mahjong-paifu-band,
+.mahjong-paifu-playhead {
+    position: absolute;
+    left: calc(var(--mahjong-paifu-inset) + (100% - 2 * var(--mahjong-paifu-inset)) * var(--at, 0));
+}
+
+.mahjong-paifu-mark {
+    top: 50%;
+    width: var(--mahjong-paifu-mark-size);
+    height: var(--mahjong-paifu-mark-size);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+}
+
+/* From the riichi declaration to the end of the round. */
+.mahjong-paifu-band {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background: color-mix(in srgb, var(--mahjong-paifu-riichi) 25%, transparent);
+    border-radius: 0 2px 2px 0;
+}
+
+.mahjong-paifu-playhead {
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    background: var(--mahjong-tile-highlight);
+    border-radius: 1px;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.mahjong-paifu-mark-turn {
+    width: 2px;
+    height: 5px;
+    border-radius: 1px;
+    background: var(--mahjong-paifu-turn);
+}
+
+.mahjong-paifu-mark-call { background: var(--mahjong-paifu-call); }
+.mahjong-paifu-mark-kan { background: var(--mahjong-paifu-kan); }
+.mahjong-paifu-mark-riichi { background: var(--mahjong-paifu-riichi); }
+.mahjong-paifu-mark-win { background: var(--mahjong-paifu-win); }
+.mahjong-paifu-mark-deal-in { background: var(--mahjong-paifu-deal-in); }
+.mahjong-paifu-mark-ryuukyoku { background: var(--mahjong-paifu-ryuukyoku); }
+
+/* The author's notes: a diamond in the text color, apart from the players' colored dots. */
+.mahjong-paifu-mark-note {
+    background: var(--mahjong-caption-color);
+    border-radius: 1px;
+    transform: translate(-50%, -50%) rotate(45deg) scale(0.85);
+}
+
+.mahjong-paifu-name.mahjong-paifu-notes-label {
+    font-style: italic;
+    cursor: default;
+}
+
+/* The legend's swatch for the riichi band. */
+.mahjong-paifu-mark-in-riichi {
+    width: 14px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--mahjong-paifu-riichi) 25%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mahjong-paifu-riichi) 50%, transparent);
+}
+
+/* The legend's button sits under the names, beside the slider, so it costs no height. */
+.mahjong-paifu-legend-toggle {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+    justify-self: end;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    font-family: inherit;
+    font-size: 0.75em;
+    line-height: 22px;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    opacity: 0.7;
+}
+
+.mahjong-paifu-legend-toggle::after {
+    content: " \25B8";
+}
+
+.mahjong-paifu-legend-toggle[aria-expanded="true"]::after {
+    content: " \25BE";
+}
+
+.mahjong-paifu-legend-toggle:hover,
+.mahjong-paifu-legend-toggle:focus-visible,
+.mahjong-paifu-legend-toggle[aria-expanded="true"] {
+    opacity: 1;
+}
+
+.mahjong-paifu-legend-toggle:hover {
+    text-decoration: underline;
+}
+
+.mahjong-paifu-legend,
+.md-typeset .mahjong-paifu-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25em 1em;
+    margin: 0;
+    padding: 0;
+    font-size: 0.9em;
+    list-style: none;
+    opacity: 0.85;
+}
+
+.md-typeset .mahjong-paifu-legend li {
+    margin: 0;
+}
+
+.mahjong-paifu-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+}
+
+.mahjong-paifu-legend .mahjong-paifu-mark {
+    position: static;
+    transform: none;
+}
+
+.mahjong-paifu-legend .mahjong-paifu-mark-note {
+    transform: rotate(45deg) scale(0.85);
+}
+
+/* The slider: a thin track filled up to the step (--p, set by mahjong.js), and a round thumb. */
+.mahjong-paifu-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 22px;
+    margin: 4px 0 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.mahjong-paifu-slider:focus-visible {
+    outline: 2px solid var(--mahjong-tile-highlight);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.mahjong-paifu-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--mahjong-tile-highlight) var(--p, 0%), var(--mahjong-seat-bg) var(--p, 0%));
+}
+
+.mahjong-paifu-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    margin-top: -6px;
+    background: #fff;
+    border: 2px solid var(--mahjong-tile-highlight);
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.mahjong-paifu-slider::-moz-range-track {
+    height: 4px;
+    background: var(--mahjong-seat-bg);
+    border-radius: 2px;
+}
+
+.mahjong-paifu-slider::-moz-range-progress {
+    height: 4px;
+    background: var(--mahjong-tile-highlight);
+    border-radius: 2px;
+}
+
+.mahjong-paifu-slider::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    background: #fff;
+    border: 2px solid var(--mahjong-tile-highlight);
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.mahjong-paifu-counter {
+    min-width: 7ch;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The author's note on the current step, below the controls so they don't move as notes come
+   and go. */
+.mahjong-paifu-note {
+    margin: 0.75em 0 0;
+    padding: 0.6em 1em;
+    font-size: 0.85em;
+    line-height: 1.5;
+    text-align: start;
+    color: var(--mahjong-caption-color);
+    background: var(--mahjong-table-center-bg);
+    border-left: 3px solid var(--mahjong-caption-color);
+    border-radius: 4px;
+}
+
+.mahjong-paifu-result-body {
+    max-width: 32rem;
+    margin: 0.75em auto 0;
+    padding: 0.75em 1em;
+    font-size: 0.85em;
+    color: var(--mahjong-caption-color);
+    background: var(--mahjong-table-center-bg);
+    border-radius: 4px;
+}
+
+.md-typeset .mahjong-paifu-result-body p,
+.mahjong-paifu-result-body p {
+    margin: 0 0 0.5em;
+}
+
+.md-typeset .mahjong-paifu-result-body ul,
+.mahjong-paifu-result-body ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2em 1.2em;
+    margin: 0 0 0.5em;
+    padding: 0;
+    list-style: none;
+}
+
+.md-typeset .mahjong-paifu-result-body li,
+.mahjong-paifu-result-body li {
+    margin: 0;
+}
+
+.mahjong-paifu-delta {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The latest discard, which the next player may call or win on. */
+.mahjong-tile.mahjong-tile-last {
+    outline: 2px solid var(--mahjong-tile-last);
+    outline-offset: -2px;
+}
+
 /* Error display */
 .mahjong-error {
     display: inline-block;
@@ -1320,6 +1841,19 @@ symbol[id^="mj-marker-"] {
 
     .mahjong-caption {
         font-size: 0.8em;
+    }
+
+    .mahjong-player-name {
+        max-width: 5em;
+    }
+
+    .mahjong-paifu {
+        --mahjong-paifu-mark-size: 6px;
+    }
+
+    .mahjong-paifu-name {
+        max-width: 5em;
+        font-size: 0.7em;
     }
 }
 
