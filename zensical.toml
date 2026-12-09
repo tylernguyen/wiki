@@ -215,6 +215,10 @@ smart_enable = "all"
 blog_dir = "."
 post_readtime = false
 
+[project.plugins.git-revision-date-localized]
+type = "iso_date"
+enable_creation_date = true
+
 [project.plugins.rss]
 categories = [
   "tags",
