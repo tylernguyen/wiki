@@ -348,13 +348,20 @@
         var parts = ['<div class="mahjong-dora-row">'];
         if (board.dora.length) {
             var label = board.dora.length === 1 ? "Dora indicator" : "Dora indicators";
+            if (board.ura.length) label += ", with ura dora";
             parts.push(
                 '<div class="mahjong-dora" role="group" aria-label="' + label + '">',
                 '<span class="mahjong-dora-tiles mahjong-dora-wall">'
             );
             for (var i = board.dora.length; i < MAX_DORA_INDICATORS; i++) parts.push(WALL_BACK_TILE_HTML);
-            board.dora.forEach(function (tile) {
-                parts.push(self.tile(tile));
+            board.dora.forEach(function (tile, index) {
+                if (index < board.ura.length) {
+                    parts.push(
+                        '<span class="mahjong-dora-stack">' + self.tile(board.ura[index], " (ura dora)") + self.tile(tile) + "</span>"
+                    );
+                } else {
+                    parts.push(self.tile(tile));
+                }
             });
             parts.push("</span>", "</div>");
         }
@@ -461,6 +468,7 @@
             board.opponents[position] = hands[(pov + i + 1) % 4];
         });
         board.dora = step.o.map(parseToken);
+        board.ura = (step.u || []).map(parseToken);
         board.riichi = step.k;
         board.honba = round.h;
         board.roundWind = round.w;
@@ -474,6 +482,23 @@
        deal and result. */
     function isDrawStop(step, pov) {
         return step.t === "deal" || step.t === "result" || (step.t === "draw" && step.a === pov);
+    }
+
+    /* Rebuild each round's steps in place: the page gives the first in full, then each with only
+       the keys that changed since the one before, and its seats likewise. */
+    function expandSteps(data) {
+        data.rounds.forEach(function (round) {
+            var before = { s: [{}, {}, {}, {}] };
+            round.s = round.s.map(function (change) {
+                var step = Object.assign({}, before, change);
+                step.s = before.s.map(function (seat, index) {
+                    return Object.assign({}, seat, change.s[index]);
+                });
+                before = step;
+                return step;
+            });
+        });
+        return data;
     }
 
     /* The [round, step] of the next (by = 1) or previous (by = -1) step from a step that passes
@@ -584,9 +609,39 @@
     var PLAY_HOLD = { result: 3 };
     var SPEEDS = [0.5, 1, 2, 4];
 
+    var ROUND_LETTERS = { east: "E", south: "S", west: "W", north: "N" };
+
+    /* A round as a link names it, like a note does in English: S2, or S2-1 with 1 honba. */
+    function roundName(round) {
+        return ROUND_LETTERS[round.w] + round.n + (round.h ? "-" + round.h : "");
+    }
+
+    /* The viewer and moment a link's hash points at: "#paifu-2/S2-1/34" is step 34 of South 2
+       (1 honba) in the page's second viewer; the round and step may be left out. null if the hash
+       isn't one. */
+    function parseMoment(hash) {
+        var match = /^#(paifu-\d+)(?:\/([ESWN]\d(?:-\d+)?)(?:\/(\d+))?)?$/i.exec(hash || "");
+        return match && { id: match[1], round: match[2] || null, step: match[3] ? Number(match[3]) : null };
+    }
+
+    /* The point nearest (x, y) within radius, of points {x, y}: its index, or -1. A later point
+       (drawn on top) wins a tie. */
+    function nearestPoint(points, x, y, radius) {
+        var best = -1;
+        var bestDistance = radius * radius;
+        points.forEach(function (point, index) {
+            var distance = (point.x - x) * (point.x - x) + (point.y - y) * (point.y - y);
+            if (distance <= bestDistance) {
+                best = index;
+                bestDistance = distance;
+            }
+        });
+        return best;
+    }
+
     function Viewer(figure) {
         this.figure = figure;
-        this.data = JSON.parse(figure.querySelector("script.mahjong-paifu-data").textContent);
+        this.data = expandSteps(JSON.parse(figure.querySelector("script.mahjong-paifu-data").textContent));
         this.board = new Board(this.data);
         this.round = this.data.round || 0; // the round option's, or East 1
         this.step = 0;
@@ -606,6 +661,8 @@
         this.speedButton = figure.querySelector('[data-paifu="speed"]');
         this.backButtons = figure.querySelectorAll('[data-paifu="prev"], [data-paifu="prev-draw"]');
         this.forwardButtons = figure.querySelectorAll('[data-paifu="next"], [data-paifu="next-draw"]');
+        this.linkButton = figure.querySelector('[data-paifu="link"]');
+        this.copiedTimer = null;
         this.speed = 1;
         this.playing = false;
         this.timer = null;
@@ -613,6 +670,36 @@
         this.controls.hidden = false;
         this.render();
     }
+
+    /* Show the score of the graph's point nearest the event, if it's near one; hide it otherwise. */
+    Viewer.prototype.showGraphTip = function (graph, event) {
+        var tip = this.result.querySelector(".mahjong-paifu-tip");
+        var active = this.result.querySelector(".mahjong-paifu-marker.is-active");
+        var matrix = graph && graph.getScreenCTM();
+        var markers = graph ? graph.querySelectorAll(".mahjong-paifu-marker") : [];
+        var index = -1;
+        var points = [];
+        if (matrix) {
+            var spot = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+            points = Array.prototype.map.call(markers, function (marker) {
+                return { x: Number(marker.getAttribute("data-x")), y: Number(marker.getAttribute("data-y")) };
+            });
+            index = nearestPoint(points, spot.x, spot.y, 16);
+        }
+        var marker = index < 0 ? null : markers[index];
+        if (active && active !== marker) active.classList.remove("is-active");
+        if (!tip) return;
+        if (!marker) {
+            tip.hidden = true;
+            return;
+        }
+        marker.classList.add("is-active");
+        var scale = graph.getBoundingClientRect().width / graph.viewBox.baseVal.width;
+        tip.textContent = marker.getAttribute("data-score");
+        tip.style.left = points[index].x * scale + "px";
+        tip.style.top = points[index].y * scale + "px";
+        tip.hidden = false;
+    };
 
     Viewer.prototype.steps = function () {
         return this.data.rounds[this.round].s.length;
@@ -707,6 +794,53 @@
         this.render();
     };
 
+    /* Go to a link's moment: its round (or the one shown), at its step (from 1, or the first). */
+    Viewer.prototype.show = function (moment) {
+        var round = this.round;
+        if (moment.round) {
+            var name = moment.round.toUpperCase();
+            this.data.rounds.forEach(function (candidate, index) {
+                if (roundName(candidate) === name) round = index;
+            });
+        }
+        this.pause();
+        this.go(round, moment.step ? moment.step - 1 : 0);
+    };
+
+    /* Put a link to the step shown in the address bar, and on the clipboard where the browser
+       allows it, showing a check for a moment. */
+    Viewer.prototype.copyLink = function () {
+        var self = this;
+        var hash = "#" + this.figure.id + "/" + roundName(this.data.rounds[this.round]) + "/" + (this.step + 1);
+        var url = location.href.split("#")[0] + hash;
+        // Replacing the address doesn't fire hashchange, so the page stays where it is.
+        history.replaceState(history.state, "", url);
+        function done(copied) {
+            var label = copied ? "Link copied" : "Link in the address bar";
+            self.linkButton.classList.add("is-copied");
+            self.linkButton.title = label;
+            self.linkButton.setAttribute("aria-label", label);
+            clearTimeout(self.copiedTimer);
+            self.copiedTimer = setTimeout(function () {
+                self.linkButton.classList.remove("is-copied");
+                self.linkButton.title = "Copy a link to this step";
+                self.linkButton.setAttribute("aria-label", "Copy a link to this step");
+            }, 1500);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(
+                function () {
+                    done(true);
+                },
+                function () {
+                    done(false);
+                }
+            );
+        } else {
+            done(false);
+        }
+    };
+
     Viewer.prototype.toggleLegend = function () {
         var legend = this.figure.querySelector(".mahjong-paifu-legend");
         legend.hidden = !legend.hidden;
@@ -753,6 +887,9 @@
             },
             legend: function () {
                 self.toggleLegend();
+            },
+            link: function () {
+                self.copyLink();
             },
         };
         this.figure.querySelectorAll("[data-paifu]").forEach(function (button) {
@@ -836,6 +973,15 @@
                 self.setPov(number - 1);
             };
         });
+        // The score graph's tooltip: the score of the point nearest the pointer, or a tap.
+        var graphTip = function (event) {
+            self.showGraphTip(event.target.closest && event.target.closest(".mahjong-paifu-graph"), event);
+        };
+        this.result.addEventListener("pointermove", graphTip);
+        this.result.addEventListener("pointerdown", graphTip);
+        this.result.addEventListener("pointerleave", function (event) {
+            if (event.pointerType === "mouse") self.showGraphTip(null);
+        });
         this.figure.addEventListener("keydown", function (event) {
             var target = event.target;
             if (target.closest && target.closest("select, input")) return;
@@ -855,9 +1001,24 @@
         var step = this.data.rounds[this.round].s[this.step];
         var template = document.createElement("template");
         template.innerHTML = this.board.render(boardFromStep(this.data, this.round, this.step, this.pov, this.open));
+        // Swap the table's contents, not the table: WebKit lays a new one (a size container) out empty
+        // first, which shortens the page for a moment and scrolls it up when the viewer is near the end.
         var table = this.figure.querySelector(".mahjong-table");
-        table.replaceWith(template.content);
+        var fresh = template.content.firstElementChild;
+        table.className = fresh.className;
+        table.replaceChildren.apply(table, Array.prototype.slice.call(fresh.childNodes));
         this.highlightLast(step);
+        // Arriving at a riichi win's end turns the ura dora up, one slot after another from the
+        // right; redrawing the same step (a new POV, hands shown) leaves them in place.
+        var shown = this.round + ":" + this.step;
+        if (shown !== this.shownStep) {
+            var stacks = table.querySelectorAll(".mahjong-dora-stack");
+            for (var i = 0; i < stacks.length; i++) {
+                stacks[i].style.setProperty("--mahjong-reveal-order", String(stacks.length - 1 - i));
+                stacks[i].classList.add("is-revealing");
+            }
+        }
+        this.shownStep = shown;
 
         this.roundSelect.value = String(this.round);
         this.slider.max = String(this.steps() - 1);
@@ -923,19 +1084,63 @@
         if (tiles[step.l[1]]) tiles[step.l[1]].classList.add("mahjong-tile-last");
     };
 
+    function start(figure) {
+        figure.setAttribute("data-ready", "");
+        try {
+            figure.mahjongViewer = new Viewer(figure);
+        } catch (error) {
+            console.error("pymdownx-mahjong: couldn't start the paifu viewer", error);
+        }
+    }
+
+    // A viewer starts as it nears the screen, so a page of games only sets up the ones read.
+    var observer =
+        typeof IntersectionObserver === "function"
+            ? new IntersectionObserver(
+                  function (entries) {
+                      entries.forEach(function (entry) {
+                          if (!entry.isIntersecting) return;
+                          observer.unobserve(entry.target);
+                          start(entry.target);
+                      });
+                  },
+                  { rootMargin: "100% 0px" }
+              )
+            : null;
+
     function init() {
-        document.querySelectorAll("figure.mahjong-paifu:not([data-ready])").forEach(function (figure) {
-            figure.setAttribute("data-ready", "");
-            try {
-                new Viewer(figure);
-            } catch (error) {
-                console.error("pymdownx-mahjong: couldn't start the paifu viewer", error);
-            }
+        // Instant navigation replaces the page: drop the last page's viewers that never started.
+        if (observer) observer.disconnect();
+        document.querySelectorAll("figure.mahjong-paifu").forEach(function (figure, index) {
+            // Links name a viewer by its place on the page.
+            if (!figure.id) figure.id = "paifu-" + (index + 1);
+            if (figure.hasAttribute("data-ready")) return;
+            if (observer) observer.observe(figure);
+            else start(figure);
         });
+        openMoment();
+    }
+
+    /* Show the moment the page's hash links to, starting its viewer if it hasn't yet. */
+    function openMoment() {
+        var moment = parseMoment(location.hash);
+        var figure = moment && document.getElementById(moment.id);
+        if (!figure || !figure.classList.contains("mahjong-paifu")) return;
+        if (!figure.hasAttribute("data-ready")) {
+            if (observer) observer.unobserve(figure);
+            start(figure);
+        }
+        if (!figure.mahjongViewer) return;
+        figure.mahjongViewer.show(moment);
+        figure.scrollIntoView({ block: "center" });
     }
 
     if (typeof module === "object" && module.exports) {
         module.exports = {
+            expandSteps: expandSteps,
+            nearestPoint: nearestPoint,
+            parseMoment: parseMoment,
+            roundName: roundName,
             drawStop: drawStop,
             noteStop: noteStop,
             timelineMarkup: timelineMarkup,
@@ -948,5 +1153,6 @@
         else init();
         // Zensical and Material for MkDocs swap pages in place with instant navigation.
         if (typeof window.document$ !== "undefined" && window.document$.subscribe) window.document$.subscribe(init);
+        window.addEventListener("hashchange", openMoment);
     }
 })();

@@ -17,6 +17,14 @@
     --mahjong-paifu-riichi: #f59e0b;
     --mahjong-paifu-ryuukyoku: #6b7280;
     --mahjong-paifu-turn: #9ca3af;
+    /* The score graph's surface, grid and a color for each seat (checked for color blindness as
+       neighbouring lines; the markers' shapes tell them apart too). */
+    --mahjong-paifu-graph-bg: #fff;
+    --mahjong-paifu-graph-grid: #e5e5e5;
+    --mahjong-paifu-series-0: #257de0;
+    --mahjong-paifu-series-1: #f47230;
+    --mahjong-paifu-series-2: #00b894;
+    --mahjong-paifu-series-3: #f2a600;
     --mahjong-paifu-win: #15803d;
     --mahjong-seat-bg: #d9d9d9;
     --mahjong-table-center-bg: rgba(0, 0, 0, 0.18);
@@ -46,6 +54,12 @@
     --mahjong-paifu-riichi: #fbbf24;
     --mahjong-paifu-ryuukyoku: #9ca3af;
     --mahjong-paifu-turn: #6b7280;
+    --mahjong-paifu-graph-bg: #191919;
+    --mahjong-paifu-graph-grid: #333;
+    --mahjong-paifu-series-0: #338ced;
+    --mahjong-paifu-series-1: #e76624;
+    --mahjong-paifu-series-2: #00a888;
+    --mahjong-paifu-series-3: #d28e05;
     --mahjong-paifu-win: #4ade80;
     --mahjong-seat-bg: #4a4a4a;
     --mahjong-table-center-bg: rgba(255, 255, 255, 0.08);
@@ -378,6 +392,60 @@
         var(--mahjong-tile-back) calc(var(--mahjong-tile-depth) + 1px) calc(var(--mahjong-tile-depth) * 1.7),
         var(--mahjong-wall-edge) calc(var(--mahjong-tile-depth) * 1.7)
     );
+}
+
+/* After a riichi win, a revealed slot's two tiles lie face-up: the ura dora indicator, turned
+   up from under it, above the dora indicator, each a single tile with its own edge. */
+.mahjong-dora-stack {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mahjong-dora-wall .mahjong-dora-stack .mahjong-tile {
+    margin-bottom: var(--mahjong-tile-depth);
+}
+
+.mahjong-dora-wall .mahjong-dora-stack .mahjong-tile::before {
+    height: var(--mahjong-tile-depth);
+    background: linear-gradient(
+        to bottom,
+        var(--mahjong-wall-edge) calc(var(--mahjong-tile-depth) * 0.7),
+        var(--mahjong-tile-back) calc(var(--mahjong-tile-depth) * 0.7)
+    );
+}
+
+/* The paifu viewer turns the ura dora up as it reaches a riichi win's end (mahjong.js adds
+   is-revealing): each ura slides up face-up from under its indicator, one slot after another
+   (--mahjong-reveal-order, from the right). */
+.mahjong-dora-stack.is-revealing > .mahjong-tile:first-child {
+    z-index: 0;
+    animation: mahjong-ura-reveal 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--mahjong-reveal-order, 0) * 0.5s);
+}
+
+.mahjong-dora-stack.is-revealing > .mahjong-tile:last-child {
+    z-index: 1;
+}
+
+@keyframes mahjong-ura-reveal {
+    0% {
+        transform: translateY(100%);
+        opacity: 0;
+    }
+    30% {
+        opacity: 1;
+    }
+    100% {
+        transform: none;
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mahjong-dora-stack.is-revealing > .mahjong-tile:first-child {
+        animation: none;
+    }
 }
 
 /* Status row - between the discards and the hand: seat wind and score at the left,
@@ -1274,7 +1342,8 @@ symbol[id^="mj-marker-"] {
     justify-content: flex-end;
 }
 
-.mahjong-paifu-round {
+/* The round and copy link at the left edge. */
+.mahjong-paifu-link {
     margin-right: auto;
 }
 
@@ -1283,8 +1352,8 @@ symbol[id^="mj-marker-"] {
 }
 
 /* Too narrow for equal columns (they need about 648px at this font size): the step buttons
-   get a row to themselves, Play still in the middle, and below them the round at the left, the
-   hands toggle at the right, and the speed and counter between. */
+   get a row to themselves, Play still in the middle, and below them the round and copy link at
+   the left, the hands toggle at the right, and the speed and counter between. */
 @container mahjong-paifu (max-width: 660px) {
     .mahjong-paifu-nav {
         display: flex;
@@ -1307,6 +1376,7 @@ symbol[id^="mj-marker-"] {
     .mahjong-paifu-round,
     .mahjong-paifu-speed,
     .mahjong-paifu-hands,
+    .mahjong-paifu-link,
     .mahjong-paifu-counter {
         order: 1;
     }
@@ -1326,6 +1396,23 @@ symbol[id^="mj-marker-"] {
 .mahjong-paifu-button {
     min-width: 2.4em;
     cursor: pointer;
+}
+
+/* A phone's width: slimmer buttons keep the steps on one row, and the round, speed, counter and
+   toggles on the next. */
+@container mahjong-paifu (max-width: 360px) {
+    .mahjong-paifu-nav {
+        gap: 0.4em 0.2em;
+    }
+
+    .mahjong-paifu-button {
+        min-width: 2em;
+        padding: 0.3em 0.35em;
+    }
+
+    .mahjong-paifu-round {
+        padding: 0.3em 0.25em;
+    }
 }
 
 /* Wide enough for "0.5×", so the row doesn't shift as the speed changes. */
@@ -1349,7 +1436,9 @@ symbol[id^="mj-marker-"] {
 .mahjong-paifu-play:not(.is-playing) .mahjong-paifu-icon-pause,
 .mahjong-paifu-play.is-playing .mahjong-paifu-icon-play,
 .mahjong-paifu-hands[aria-pressed="true"] .mahjong-paifu-icon-eye-off,
-.mahjong-paifu-hands[aria-pressed="false"] .mahjong-paifu-icon-eye {
+.mahjong-paifu-hands[aria-pressed="false"] .mahjong-paifu-icon-eye,
+.mahjong-paifu-link:not(.is-copied) .mahjong-paifu-icon-check,
+.mahjong-paifu-link.is-copied .mahjong-paifu-icon-link {
     display: none;
 }
 
@@ -1695,7 +1784,9 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
     list-style: none;
 }
 
-.md-typeset .mahjong-paifu-result-body li,
+/* As specific as Material's [dir] .md-typeset ul li, which indents list items. */
+.md-typeset .mahjong-paifu-result-body ul > li,
+.md-typeset .mahjong-paifu-result-body ol > li,
 .mahjong-paifu-result-body li {
     margin: 0;
 }
@@ -1703,6 +1794,242 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
 .mahjong-paifu-delta {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+}
+
+/* A win: the winner and the hand's value at the left, its yaku with their han at the right. */
+.mahjong-paifu-hand {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.25em 1.5em;
+    align-items: start;
+    margin: 0 0 0.75em;
+    text-align: start;
+}
+
+.md-typeset .mahjong-paifu-result-body .mahjong-paifu-points,
+.mahjong-paifu-points {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4em;
+    margin: 0;
+    line-height: 1.15;
+}
+
+.mahjong-paifu-total {
+    font-size: 2.2em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.mahjong-paifu-limit {
+    position: relative;
+    top: -0.3em; /* raised off the total's baseline */
+    padding: 0.15em 0.5em 0.25em;
+    border-radius: 3px;
+    font-size: 0.85em;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #000;
+    background: var(--mahjong-paifu-riichi);
+}
+
+/* Each limit its own colour, like a broadcast's lower third: green, blue, red and purple, then
+   gold for yakuman. */
+.mahjong-paifu-limit-mangan {
+    color: #fff;
+    background: #15803d;
+}
+
+.mahjong-paifu-limit-haneman {
+    color: #fff;
+    background: #1d4ed8;
+}
+
+.mahjong-paifu-limit-baiman {
+    color: #fff;
+    background: #dc2626;
+}
+
+.mahjong-paifu-limit-sanbaiman {
+    color: #fff;
+    background: #7e22ce;
+}
+
+.mahjong-paifu-limit-yakuman {
+    color: #000;
+    background: linear-gradient(135deg, #fef08a, #eab308);
+    box-shadow: 0 0 0 1px #a16207;
+}
+
+.md-typeset .mahjong-paifu-result-body .mahjong-paifu-detail,
+.mahjong-paifu-detail {
+    margin: 0.15em 0 0;
+    opacity: 0.75;
+    font-variant-numeric: tabular-nums;
+}
+
+.md-typeset .mahjong-paifu-hand .mahjong-paifu-deltas,
+.mahjong-paifu-hand .mahjong-paifu-deltas {
+    margin: 0.75em 0 0;
+}
+
+.md-typeset .mahjong-paifu-yaku,
+.mahjong-paifu-yaku {
+    display: table;
+    width: auto;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: 1em;
+}
+
+.md-typeset .mahjong-paifu-yaku td,
+.mahjong-paifu-yaku td {
+    padding: 0.05em 0 0.05em 0.75em;
+    border: 0;
+    vertical-align: baseline;
+}
+
+.md-typeset .mahjong-paifu-yaku td:first-child,
+.mahjong-paifu-yaku td:first-child {
+    padding-left: 0;
+    text-align: start;
+}
+
+.md-typeset .mahjong-paifu-yaku td:last-child,
+.mahjong-paifu-yaku td:last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.md-typeset .mahjong-paifu-yaku .mahjong-paifu-yaku-total td,
+.mahjong-paifu-yaku .mahjong-paifu-yaku-total td {
+    padding-top: 0.2em;
+    border-top: 1px solid currentColor;
+    font-weight: 700;
+}
+
+@container mahjong-paifu (max-width: 360px) {
+    .mahjong-paifu-hand {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* The game's end, after its last round: the final scores by rank, keyed to the graph below. */
+.md-typeset .mahjong-paifu-standings,
+.mahjong-paifu-standings {
+    margin: 0.75em 0 0.5em;
+    padding: 0;
+    list-style: none;
+    counter-reset: mahjong-rank;
+}
+
+.md-typeset .mahjong-paifu-standings li,
+.mahjong-paifu-standings li {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    counter-increment: mahjong-rank;
+}
+
+.mahjong-paifu-standings li::before {
+    content: counter(mahjong-rank);
+    min-width: 1em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.mahjong-paifu-final {
+    margin-left: auto;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.mahjong-paifu-key {
+    width: 0.8em;
+    height: 0.8em;
+    fill: var(--mahjong-paifu-series);
+}
+
+.mahjong-paifu-graph {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: var(--mahjong-paifu-graph-bg);
+    border-radius: 4px;
+    font-size: 11px;
+}
+
+.mahjong-paifu-series-0 { --mahjong-paifu-series: var(--mahjong-paifu-series-0); }
+.mahjong-paifu-series-1 { --mahjong-paifu-series: var(--mahjong-paifu-series-1); }
+.mahjong-paifu-series-2 { --mahjong-paifu-series: var(--mahjong-paifu-series-2); }
+.mahjong-paifu-series-3 { --mahjong-paifu-series: var(--mahjong-paifu-series-3); }
+
+.mahjong-paifu-grid {
+    stroke: var(--mahjong-paifu-graph-grid);
+    stroke-width: 1;
+}
+
+.mahjong-paifu-axis,
+.mahjong-paifu-name {
+    fill: var(--mahjong-caption-color);
+}
+
+.mahjong-paifu-axis {
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
+}
+
+.mahjong-paifu-line {
+    fill: none;
+    stroke: var(--mahjong-paifu-series);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+/* A ring of the surface around each marker keeps it clear where lines cross. */
+.mahjong-paifu-marker {
+    fill: var(--mahjong-paifu-series);
+    stroke: var(--mahjong-paifu-graph-bg);
+    stroke-width: 2;
+    paint-order: stroke;
+}
+
+.mahjong-paifu-leader {
+    fill: none;
+    stroke: var(--mahjong-caption-color);
+    stroke-width: 1;
+    opacity: 0.4;
+}
+
+.mahjong-paifu-chart {
+    position: relative;
+}
+
+.mahjong-paifu-graph .mahjong-paifu-marker {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.mahjong-paifu-graph .mahjong-paifu-marker.is-active {
+    transform: scale(1.5);
+}
+
+/* The score of the point under the pointer (or tapped), set by mahjong.js above it. */
+.mahjong-paifu-tip {
+    position: absolute;
+    padding: 0.15em 0.5em;
+    border-radius: 3px;
+    font-size: 0.9em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--mahjong-paifu-graph-bg);
+    background: var(--mahjong-caption-color);
+    transform: translate(-50%, calc(-100% - 8px));
+    pointer-events: none;
 }
 
 /* The latest discard, which the next player may call or win on. */
