@@ -235,6 +235,8 @@ rss_updated = "rss-updated.xml"
 minify_html = true
 minify_js = true
 minify_css = true
+js_files = ["javascripts/mahjong.js"]
+css_files = ["stylesheets/mahjong.css"]
 
 [project.plugins.tags]
 # !SECTION

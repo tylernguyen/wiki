@@ -91,11 +91,16 @@
         return { notation: "0", back: true, rotated: false, added: false, tsumogiri: false, called: false };
     }
 
-    function Board(options) {
+    /* Draws boards. With the auto theme, ``scheme`` ("light" or "dark") draws only that scheme's
+       tile artwork: the browser builds every <use>'s copy of its symbol, even one the CSS hides, so
+       both would make each redraw take over twice as long. Without it, tiles carry both, as
+       MahjongRenderer draws them. */
+    function Board(options, scheme) {
         this.theme = options.theme;
         this.kanStyle = options.kan;
         this.tableClass = options.table;
-        this.names = options.tiles;
+        this.tileNames = options.tiles; // each tile's accessible name, by its notation
+        this.scheme = scheme || null;
     }
 
     Board.prototype.markerClasses = function (tile) {
@@ -115,7 +120,7 @@
             var backLabel = "Face-down tile" + note;
             return '<span class="' + backClasses + '" role="img" aria-label="' + backLabel + '" title="' + backLabel + '"></span>';
         }
-        var name = this.names[tile.notation];
+        var name = this.tileNames[tile.notation];
         if (!name) {
             return (
                 '<span class="mahjong-tile mahjong-tile-unknown" data-tile="' + escapeHtml(tile.notation) +
@@ -125,11 +130,13 @@
         var classes = ["mahjong-tile"].concat(this.markerClasses(tile));
         if (this.theme === "light" || this.theme === "dark") classes.push("mahjong-theme-" + this.theme);
         var label = escapeHtml(name + note);
-        var svg =
-            this.theme === "auto"
-                ? '<span class="mahjong-tile-light">' + use(tile.notation, "light") + "</span>" +
-                  '<span class="mahjong-tile-dark">' + use(tile.notation, "dark") + "</span>"
-                : use(tile.notation, this.theme);
+        var svg = this.theme === "auto" ? "" : use(tile.notation, this.theme);
+        if (this.theme === "auto" && this.scheme !== "dark") {
+            svg += '<span class="mahjong-tile-light">' + use(tile.notation, "light") + "</span>";
+        }
+        if (this.theme === "auto" && this.scheme !== "light") {
+            svg += '<span class="mahjong-tile-dark">' + use(tile.notation, "dark") + "</span>";
+        }
         return (
             '<span class="' + classes.join(" ") + '" data-tile="' + tile.notation + '" role="img" ' +
             'aria-label="' + label + '" title="' + label + '">' + svg + "</span>"
@@ -444,11 +451,7 @@
         var reveal = openHands || Boolean(step.x);
         var hands = step.s.map(function (view, seat) {
             var hidden = !reveal && seat !== pov;
-            var closed = hidden
-                ? view.h.map(backTile)
-                : view.h.map(function (notation) {
-                      return parseToken(notation);
-                  });
+            var closed = view.h.map(hidden ? backTile : parseToken);
             var draw = view.w ? (hidden ? backTile() : parseToken(view.w)) : null;
             return {
                 seatWind: SEAT_WINDS[(((seat - round.d) % 4) + 4) % 4],
@@ -599,8 +602,8 @@
         return { names: names.join(""), lanes: lanes.join("") };
     }
 
-    function renderStep(data, roundIndex, stepIndex, pov, openHands) {
-        return new Board(data).render(boardFromStep(data, roundIndex, stepIndex, pov, openHands));
+    function renderStep(data, roundIndex, stepIndex, pov, openHands, scheme) {
+        return new Board(data, scheme).render(boardFromStep(data, roundIndex, stepIndex, pov, openHands));
     }
 
     /* The viewer: wires a figure's controls to its steps. */
@@ -643,6 +646,15 @@
         this.figure = figure;
         this.data = expandSteps(JSON.parse(figure.querySelector("script.mahjong-paifu-data").textContent));
         this.board = new Board(this.data);
+        if (this.data.theme === "auto") {
+            // Asks the stylesheet which scheme it shows, so any way a site switches to dark (an
+            // attribute, a class, its own CSS) is followed. Empty, and display: contents or none.
+            this.schemeProbe = document.createElement("span");
+            this.schemeProbe.className = "mahjong-tile-light";
+            figure.appendChild(this.schemeProbe);
+            this.board.scheme = this.currentScheme();
+            watchScheme();
+        }
         this.round = this.data.round || 0; // the round option's, or East 1
         this.step = 0;
         this.pov = this.data.pov;
@@ -706,12 +718,7 @@
     };
 
     Viewer.prototype.go = function (round, step) {
-        var rounds = this.data.rounds.length;
-        round = Math.max(0, Math.min(rounds - 1, round));
-        if (round !== this.round) {
-            this.round = round;
-            step = Math.max(0, Math.min(this.steps() - 1, step));
-        }
+        this.round = Math.max(0, Math.min(this.data.rounds.length - 1, round));
         this.step = Math.max(0, Math.min(this.steps() - 1, step));
         this.render();
     };
@@ -997,8 +1004,50 @@
         });
     };
 
+    /* The color scheme the page's CSS shows: dark when it hides light tile artwork. */
+    Viewer.prototype.currentScheme = function () {
+        return getComputedStyle(this.schemeProbe).display === "none" ? "dark" : "light";
+    };
+
+    /* Redraw the table in the scheme the page now shows, if it changed. */
+    Viewer.prototype.updateScheme = function () {
+        var scheme = this.currentScheme();
+        if (scheme === this.board.scheme) return;
+        this.board.scheme = scheme;
+        this.renderTable(this.data.rounds[this.round].s[this.step]);
+    };
+
     Viewer.prototype.render = function () {
         var step = this.data.rounds[this.round].s[this.step];
+        this.renderTable(step);
+        this.roundSelect.value = String(this.round);
+        this.slider.max = String(this.steps() - 1);
+        this.slider.value = String(this.step);
+        // Screen readers announce the step and what happened in it, not the slider's 0-based value.
+        this.slider.setAttribute("aria-valuetext", "Step " + (this.step + 1) + " of " + this.steps() + ": " + step.e);
+        this.renderTimeline();
+        this.counter.textContent = this.step + 1 + " / " + this.steps();
+        if (step.x) {
+            this.result.innerHTML = step.x;
+            this.result.hidden = false;
+        } else {
+            this.result.innerHTML = "";
+            this.result.hidden = true;
+        }
+        this.renderNote();
+        var atStart = this.round === 0 && this.step === 0;
+        var atEnd = this.atEnd();
+        this.backButtons.forEach(function (button) {
+            button.disabled = atStart;
+        });
+        this.forwardButtons.forEach(function (button) {
+            button.disabled = atEnd;
+        });
+        this.schedule();
+    };
+
+    /* Draw the step's table, marking the latest discard. */
+    Viewer.prototype.renderTable = function (step) {
         var template = document.createElement("template");
         template.innerHTML = this.board.render(boardFromStep(this.data, this.round, this.step, this.pov, this.open));
         // Swap the table's contents, not the table: WebKit lays a new one (a size container) out empty
@@ -1019,29 +1068,6 @@
             }
         }
         this.shownStep = shown;
-
-        this.roundSelect.value = String(this.round);
-        this.slider.max = String(this.steps() - 1);
-        this.slider.value = String(this.step);
-        this.renderTimeline();
-        this.counter.textContent = this.step + 1 + " / " + this.steps();
-        if (step.x) {
-            this.result.innerHTML = step.x;
-            this.result.hidden = false;
-        } else {
-            this.result.innerHTML = "";
-            this.result.hidden = true;
-        }
-        this.renderNote();
-        var atStart = this.round === 0 && this.step === 0;
-        var atEnd = this.atEnd();
-        this.backButtons.forEach(function (button) {
-            button.disabled = atStart;
-        });
-        this.forwardButtons.forEach(function (button) {
-            button.disabled = atEnd;
-        });
-        this.schedule();
     };
 
     /* Draw the lanes when the round or POV changes, and move the playhead and slider fill. */
@@ -1083,6 +1109,31 @@
         var tiles = this.figure.querySelectorAll(".mahjong-player-" + position + " .mahjong-discards .mahjong-tile");
         if (tiles[step.l[1]]) tiles[step.l[1]].classList.add("mahjong-tile-last");
     };
+
+    /* Redraw the auto-theme viewers when the page changes color scheme. Sites switch it with an
+       attribute or class on <html> or <body> (Material: data-md-color-scheme on <body>), or with a
+       media query on the system's setting, so watch both; each viewer asks its CSS what it now
+       shows. Observers run before the next paint, so the tiles never show blank. Called as each
+       viewer starts, so it also follows a <body> that instant navigation replaced. */
+    var schemeObserver = null;
+
+    function updateSchemes() {
+        document.querySelectorAll("figure.mahjong-paifu").forEach(function (figure) {
+            var viewer = figure.mahjongViewer;
+            if (viewer && viewer.schemeProbe) viewer.updateScheme();
+        });
+    }
+
+    function watchScheme() {
+        if (typeof MutationObserver !== "function") return;
+        if (!schemeObserver) {
+            schemeObserver = new MutationObserver(updateSchemes);
+            var media = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+            if (media && media.addEventListener) media.addEventListener("change", updateSchemes);
+        }
+        schemeObserver.observe(document.documentElement, { attributes: true });
+        schemeObserver.observe(document.body, { attributes: true });
+    }
 
     function start(figure) {
         figure.setAttribute("data-ready", "");
@@ -1149,10 +1200,11 @@
     }
 
     if (typeof document !== "undefined") {
-        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-        else init();
-        // Zensical and Material for MkDocs swap pages in place with instant navigation.
+        // Zensical and Material for MkDocs swap pages in place with instant navigation. Their
+        // document$ also replays the page first loaded, so it alone starts every page's viewers.
         if (typeof window.document$ !== "undefined" && window.document$.subscribe) window.document$.subscribe(init);
+        else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+        else init();
         window.addEventListener("hashchange", openMoment);
     }
 })();
