@@ -26,6 +26,16 @@
     --mahjong-paifu-series-2: #00b894;
     --mahjong-paifu-series-3: #f2a600;
     --mahjong-paifu-win: #15803d;
+    /* Player history marks by placement, blue (gains) to red (losses): strong at 1st and 4th, light
+       at 2nd and 3rd (checked for color blindness across all four), and each one's label ink. */
+    --mahjong-place-1: #1b64be;
+    --mahjong-place-2: #84b9f3;
+    --mahjong-place-3: #f19595;
+    --mahjong-place-4: #c62828;
+    --mahjong-place-1-ink: #fff;
+    --mahjong-place-2-ink: #1f2937;
+    --mahjong-place-3-ink: #1f2937;
+    --mahjong-place-4-ink: #fff;
     --mahjong-seat-bg: #d9d9d9;
     --mahjong-table-center-bg: rgba(0, 0, 0, 0.18);
     --mahjong-tile-depth: 10px;
@@ -57,6 +67,14 @@
     --mahjong-paifu-series-2: #00a888;
     --mahjong-paifu-series-3: #d28e05;
     --mahjong-paifu-win: #4ade80;
+    --mahjong-place-1: #1f66c2;
+    --mahjong-place-2: #519ced;
+    --mahjong-place-3: #eb6263;
+    --mahjong-place-4: #a33a3a;
+    --mahjong-place-1-ink: #fff;
+    --mahjong-place-2-ink: #1f2937;
+    --mahjong-place-3-ink: #1f2937;
+    --mahjong-place-4-ink: #fff;
     --mahjong-seat-bg: #4a4a4a;
     --mahjong-table-center-bg: rgba(255, 255, 255, 0.08);
     --mahjong-tile-shadow: rgba(0, 0, 0, 0.55);
@@ -358,15 +376,20 @@
     box-shadow: 0 3px 0 var(--mahjong-tile-back);
 }
 
+/* One shadow under the whole dead wall, following its outline, rather than a shadow under
+   each stack that breaks up at every gap. */
+.mahjong-dora-wall {
+    filter: drop-shadow(0 3px 2px var(--mahjong-tile-shadow));
+}
+
 .mahjong-dora-wall .mahjong-tile::before {
     height: calc(var(--mahjong-tile-depth) * 2 + 1px);
     /* Keep the stack as wide as the face; the usual -1px overhang closes the gaps
        between slots over this taller edge. */
     left: 0;
     right: 0;
-    /* Negative spread cancels the blur's sideways bleed, which would otherwise fill the
-       gaps along the tall stack and make the bottom look wider than the faces. */
-    box-shadow: 0 4px 3px -3px var(--mahjong-tile-shadow);
+    /* The wall casts one shadow as a whole (below), not one per stack. */
+    box-shadow: none;
     background: linear-gradient(
         to bottom,
         var(--mahjong-wall-edge) calc(var(--mahjong-tile-depth) * 0.7),
@@ -449,6 +472,16 @@
     gap: 1.5em;
     margin-bottom: 0.75em;
     zoom: 0.9;
+}
+
+/* A riichi stick the player has put down: along their side of the center panel, just inside
+   its edge, where no discard row reaches. */
+.mahjong-riichi-stick {
+    position: absolute;
+    top: calc(50% + var(--mahjong-table-panel) / 2 - var(--mahjong-tile-width) * 0.4);
+    left: 50%;
+    display: flex;
+    transform: translate(-50%, -50%);
 }
 
 /* An added kan's upper tile is lifted by the tile depth and pokes above the hand row,
@@ -549,7 +582,8 @@
     align-items: center;
 }
 
-.mahjong-stick svg {
+.mahjong-stick svg,
+.mahjong-riichi-stick svg {
     display: block;
     width: calc(var(--mahjong-tile-width) * 2.75);
     height: auto;
@@ -560,6 +594,7 @@
 /* The status row's zoom can round an SVG's clip area smaller than its box, which cuts off
    the outline, so don't clip the sticks or the round marker. */
 .mahjong-stick svg,
+.mahjong-riichi-stick svg,
 symbol[id^="mj-tenbou-"],
 .mahjong-round-marker svg,
 symbol[id^="mj-marker-"] {
@@ -763,7 +798,8 @@ symbol[id^="mj-marker-"] {
     --mahjong-tile-height: calc(var(--mahjong-tile-width) * 4 / 3);
     --mahjong-table-size: calc(var(--mahjong-tile-width) * 22);
     --mahjong-table-center: calc(var(--mahjong-tile-width) * 6 + var(--mahjong-tile-gap) * 5);
-    --mahjong-table-panel: calc(var(--mahjong-table-center) - var(--mahjong-tile-width) * 0.6);
+    /* The center panel fills the square the discards start from, just clear of them. */
+    --mahjong-table-panel: var(--mahjong-table-center);
     /* Space between each discard pile and the center, which opens up the corners where piles meet. */
     --mahjong-discard-offset: calc(var(--mahjong-tile-width) * 0.15);
     --mahjong-discard-scale: 1;
@@ -805,8 +841,17 @@ symbol[id^="mj-marker-"] {
     zoom: 0.9;
 }
 
+/* As on a broadcast table, the round sits under the dora's left end and the tiles remaining
+   under its right end, a line lower: the labels span the dora wall's width (both share the
+   panel's 90% scale, so the same tile widths line up). */
 .mahjong-table .mahjong-round-info {
-    align-items: center;
+    width: calc(var(--mahjong-tile-width) * 5 + var(--mahjong-tile-gap) * 4);
+    align-items: flex-start;
+    gap: 0.5em;
+}
+
+.mahjong-table .mahjong-remaining {
+    align-self: flex-end;
 }
 
 /* Each player covers the whole table, laid out as the bottom player (status row and hand
@@ -1309,18 +1354,19 @@ symbol[id^="mj-marker-"] {
 }
 
 /* Play in the middle column, centered on the figure, with equal columns either side: the round
-   at the left edge and the backward steps against Play; the forward steps, speed and counter
-   after it, and the hands toggle at the right edge. */
+   at the left edge and the backward steps against Play; the forward steps and speed after it,
+   and the toggles, under the step counter, at the right edge. Bottom-aligned, so the buttons
+   line up with the toggles under the counter. */
 .mahjong-paifu-nav {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
-    align-items: center;
+    align-items: end;
     gap: 0.4em 0.3em;
 }
 
 .mahjong-paifu-side {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     gap: 0.4em 0.3em;
 }
 
@@ -1333,18 +1379,22 @@ symbol[id^="mj-marker-"] {
     margin-right: auto;
 }
 
-.mahjong-paifu-hands {
+/* The toggles at the right edge, the step counter small and right-aligned above them. */
+.mahjong-paifu-toggles {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.2em 0.3em;
     margin-left: auto;
 }
 
-/* Too narrow for equal columns (they need about 648px at this font size): the step buttons
-   get a row to themselves, Play still in the middle, and below them the round and copy link at
-   the left, the hands toggle at the right, and the speed and counter between. */
-@container mahjong-paifu (max-width: 660px) {
+/* Too narrow for equal columns (they need about 36em, in the controls' font size): the step
+   buttons get a row to themselves, Play still in the middle, and below them the round and copy
+   link at the left, the toggles (under the counter) at the right, and the speed between. */
+@container mahjong-paifu (max-width: 38em) {
     .mahjong-paifu-nav {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
+        align-items: flex-end;
         justify-content: center;
     }
 
@@ -1361,9 +1411,8 @@ symbol[id^="mj-marker-"] {
 
     .mahjong-paifu-round,
     .mahjong-paifu-speed,
-    .mahjong-paifu-hands,
-    .mahjong-paifu-link,
-    .mahjong-paifu-counter {
+    .mahjong-paifu-toggles,
+    .mahjong-paifu-link {
         order: 1;
     }
 }
@@ -1384,8 +1433,8 @@ symbol[id^="mj-marker-"] {
     cursor: pointer;
 }
 
-/* A phone's width: slimmer buttons keep the steps on one row, and the round, speed, counter and
-   toggles on the next. */
+/* A phone's width: slimmer buttons keep the steps on one row, and the round, speed and toggles
+   (under the counter) on the next. */
 @container mahjong-paifu (max-width: 360px) {
     .mahjong-paifu-nav {
         gap: 0.4em 0.2em;
@@ -1421,8 +1470,10 @@ symbol[id^="mj-marker-"] {
 /* Toggles hold both icons, showing the one that applies. */
 .mahjong-paifu-play:not(.is-playing) .mahjong-paifu-icon-pause,
 .mahjong-paifu-play.is-playing .mahjong-paifu-icon-play,
-.mahjong-paifu-hands[aria-pressed="true"] .mahjong-paifu-icon-eye-off,
-.mahjong-paifu-hands[aria-pressed="false"] .mahjong-paifu-icon-eye,
+.mahjong-paifu-tsumogiri[aria-pressed="true"] .mahjong-paifu-icon-lightbulb-off,
+.mahjong-paifu-tsumogiri[aria-pressed="false"] .mahjong-paifu-icon-lightbulb,
+.mahjong-paifu-hands[aria-pressed="true"] .mahjong-paifu-icon-hand-off,
+.mahjong-paifu-hands[aria-pressed="false"] .mahjong-paifu-icon-hand,
 .mahjong-paifu-link:not(.is-copied) .mahjong-paifu-icon-check,
 .mahjong-paifu-link.is-copied .mahjong-paifu-icon-link {
     display: none;
@@ -1726,8 +1777,11 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
 }
 
 .mahjong-paifu-counter {
-    min-width: 7ch;
-    text-align: center;
+    grid-column: 1 / -1;
+    font-size: 0.75em;
+    line-height: 1;
+    white-space: nowrap;
+    text-align: right;
     font-variant-numeric: tabular-nums;
 }
 
@@ -1745,9 +1799,9 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
     border-radius: 4px;
 }
 
+/* As wide as the notes above it. */
 .mahjong-paifu-result-body {
-    max-width: 32rem;
-    margin: 0.75em auto 0;
+    margin: 0.75em 0 0;
     padding: 0.75em 1em;
     font-size: 0.85em;
     color: var(--mahjong-caption-color);
@@ -2023,6 +2077,408 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
 .mahjong-tile.mahjong-tile-last {
     outline: 2px solid var(--mahjong-tile-last);
     outline-offset: -2px;
+}
+
+/* Player history card */
+/* The content's full width, which the form chart's SVG fills. */
+.mahjong-history {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 1em 0;
+    padding: 0.9em 1.1em;
+    border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    border-radius: 8px;
+    font-size: 0.85em;
+    line-height: 1.4;
+}
+
+.mahjong-history-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25em 1.5em;
+    margin-bottom: 0.75em;
+}
+
+.mahjong-history-title {
+    font-weight: 700;
+    font-size: 1.1em;
+}
+
+.mahjong-history-filter,
+.mahjong-history-source {
+    opacity: 0.7;
+}
+
+.mahjong-history-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em 2em;
+    margin: 0 0 0.9em;
+}
+
+.mahjong-history-stat {
+    display: flex;
+    flex-direction: column-reverse;
+}
+
+.mahjong-history .mahjong-history-stat dt,
+.mahjong-history .mahjong-history-stat dd {
+    margin: 0;
+    padding: 0;
+}
+
+.mahjong-history-stat dd {
+    font-size: 1.6em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.mahjong-history-stat dt {
+    font-size: 0.85em;
+    opacity: 0.7;
+}
+
+/* The placement rates: as wide as the stats row leaves, or a row of their own where that would
+   squeeze their labels out. */
+.mahjong-history-rates {
+    flex: 1 1 20em;
+}
+
+/* As tall as the numbers beside it, with the bar centered on them. */
+.mahjong-history .mahjong-history-rates dd {
+    display: flex;
+    align-items: center;
+    height: 1.4em;
+}
+
+/* The latest games' bar above every game's: each named at its left, the bars lined up. */
+.mahjong-history .mahjong-history-rates dd:has(.mahjong-history-rate-rows) {
+    height: auto;
+}
+
+.mahjong-history-rate-rows {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 3px 0.6em;
+    width: 100%;
+}
+
+.mahjong-history-rate-name {
+    font-size: 0.75rem;
+    font-weight: 400;
+    opacity: 0.7;
+    white-space: nowrap;
+}
+
+.mahjong-history-rate-rows .mahjong-history-rate-bar {
+    height: 1.6em;
+}
+
+.mahjong-history-rate-bar {
+    display: flex;
+    gap: 2px;
+    width: 100%;
+    height: 1.9em;
+    overflow: hidden;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+/* Each part's label: "1ST" at its left and "20.2%" at its right, or just "20%" where that
+   doesn't fit, or none where neither does. */
+.mahjong-history-rate {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    flex-basis: 0;
+    container-type: inline-size;
+    white-space: nowrap;
+}
+
+.mahjong-history-rate-long {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4em;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0 0.6em;
+}
+
+/* The latest games' bar leaves the placements to the bar above it, so its rates sit centered. */
+.mahjong-history-rate-long:not(:has(.mahjong-history-rate-place)) {
+    justify-content: center;
+}
+
+/* The placement, in small caps and lighter than its rate. */
+.mahjong-history-rate-place {
+    font-variant: all-small-caps;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    opacity: 0.85;
+}
+
+.mahjong-history-rate-round,
+.mahjong-history-rate-short {
+    display: none;
+}
+
+/* Narrower: "1ST 20%", tighter. */
+@container (max-width: 6.5em) {
+    .mahjong-history-rate-long {
+        gap: 0.2em;
+        padding: 0 0.25em;
+        font-size: 0.85em;
+        letter-spacing: -0.01em;
+    }
+
+    .mahjong-history-rate-value {
+        display: none;
+    }
+
+    .mahjong-history-rate-round {
+        display: inline;
+    }
+}
+
+/* Narrower still: just "20%". */
+@container (max-width: 3.6em) {
+    .mahjong-history-rate-long {
+        display: none;
+    }
+
+    .mahjong-history-rate-short {
+        display: inline;
+    }
+}
+
+/* A thin part keeps its rate in smaller type, down to where even that won't fit. */
+@container (max-width: 2.6em) {
+    .mahjong-history-rate-short {
+        font-size: 0.75em;
+        letter-spacing: -0.03em;
+    }
+}
+
+@container (max-width: 1.4em) {
+    .mahjong-history-rate-short {
+        display: none;
+    }
+}
+
+.mahjong-history-rate-1 { background: var(--mahjong-place-1); color: var(--mahjong-place-1-ink); }
+.mahjong-history-rate-2 { background: var(--mahjong-place-2); color: var(--mahjong-place-2-ink); }
+.mahjong-history-rate-3 { background: var(--mahjong-place-3); color: var(--mahjong-place-3-ink); }
+.mahjong-history-rate-4 { background: var(--mahjong-place-4); color: var(--mahjong-place-4-ink); }
+
+/* The latest games' scores (bars, behind) and placements (dots joined in order, in front). */
+.mahjong-history-chart {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-size: 12px;
+}
+
+/* Each game's dot, by placement; a thin edge keeps the light 2nd and 3rd dots visible on a light page. */
+.mahjong-history-dot {
+    stroke: color-mix(in srgb, var(--mahjong-caption-color) 30%, transparent);
+    stroke-width: 0.5;
+}
+
+/* Faded, so the placements in front of them stand out, and outlined in full so the light 2nd
+   and 3rd bars stay visible on a light page. */
+.mahjong-history-score-bar {
+    fill-opacity: 0.45;
+    stroke-width: 1;
+}
+
+.mahjong-history-score-bar.mahjong-history-fill-1 { stroke: var(--mahjong-place-1); }
+.mahjong-history-score-bar.mahjong-history-fill-2 { stroke: var(--mahjong-place-2); }
+.mahjong-history-score-bar.mahjong-history-fill-3 { stroke: var(--mahjong-place-3); }
+.mahjong-history-score-bar.mahjong-history-fill-4 { stroke: var(--mahjong-place-4); }
+
+.mahjong-history-fill-1 { fill: var(--mahjong-place-1); }
+.mahjong-history-fill-2 { fill: var(--mahjong-place-2); }
+.mahjong-history-fill-3 { fill: var(--mahjong-place-3); }
+.mahjong-history-fill-4 { fill: var(--mahjong-place-4); }
+
+/* A game with a tenhou log: ringed outside its fill, so even a small mark keeps its color. */
+.mahjong-history-has-log {
+    stroke: var(--mahjong-caption-color);
+    stroke-width: 2.5;
+    paint-order: stroke;
+}
+
+/* The placements' lines, and the scores' zero, a little stronger. */
+.mahjong-history-grid {
+    stroke: var(--mahjong-paifu-graph-grid);
+    stroke-width: 1;
+}
+
+.mahjong-history-zero {
+    stroke: var(--mahjong-caption-color);
+    stroke-width: 1;
+    opacity: 0.35;
+}
+
+/* Each game's hover column: shaded, its dot ringed and its box shown on hover or focus. */
+.mahjong-history-column {
+    fill: transparent;
+}
+
+.mahjong-history-game {
+    cursor: default;
+    outline: none;
+}
+
+a.mahjong-history-game {
+    cursor: pointer;
+}
+
+.mahjong-history-game:is(:hover, :focus-visible) .mahjong-history-column {
+    fill: currentColor;
+    fill-opacity: 0.06;
+}
+
+.mahjong-history-ring,
+.mahjong-history-tip {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.mahjong-history-game:is(:hover, :focus-visible) :is(.mahjong-history-ring, .mahjong-history-tip) {
+    visibility: visible;
+}
+
+.mahjong-history-ring {
+    fill: none;
+    stroke: var(--mahjong-caption-color);
+    stroke-width: 2;
+}
+
+.mahjong-history-tip rect {
+    fill: var(--mahjong-paifu-graph-bg);
+    stroke: color-mix(in srgb, var(--mahjong-caption-color) 25%, transparent);
+    stroke-width: 1;
+}
+
+.mahjong-history-tip text {
+    fill: var(--mahjong-caption-color);
+}
+
+.mahjong-history-tip .mahjong-history-tip-when {
+    opacity: 0.7;
+}
+
+.mahjong-history-tip .mahjong-history-tip-result {
+    font-weight: 700;
+}
+
+/* A placement's suffix, e.g. the "st" of 1st: in the chart, raised by its tspan's dy. */
+.mahjong-history-sup {
+    font-size: 0.7em;
+}
+
+.mahjong-history sup {
+    font-size: 0.7em;
+    line-height: 0;
+}
+
+.mahjong-history-axis {
+    fill: var(--mahjong-caption-color);
+    opacity: 0.7;
+}
+
+/* The placements joined in order, under the dots: gray, so blue 1st and 2nd dots stand out on it. */
+.mahjong-history-path {
+    fill: none;
+    stroke: color-mix(in srgb, var(--mahjong-caption-color) 45%, transparent);
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+/* The date axis's ticks, under the plot. */
+.mahjong-history-tick {
+    stroke: var(--mahjong-caption-color);
+    stroke-width: 1;
+    opacity: 0.5;
+}
+
+.mahjong-history-trend {
+    margin: 0.35em 0 0.9em;
+}
+
+.mahjong-history-better {
+    color: var(--mahjong-delta-positive);
+}
+
+.mahjong-history-worse {
+    color: var(--mahjong-delta-negative);
+}
+
+.mahjong-history-empty {
+    margin: 0 0 0.75em;
+}
+
+.mahjong-history-source {
+    margin-top: 0.75em;
+    font-size: 0.85em;
+    text-align: right;
+}
+
+/* The estimated rank: a line through the ladder, over a box for each stretch at one rank (its zero
+   to its target), with a dashed line at the rank's starting points. */
+.mahjong-history-rank {
+    margin: 1em 0 0.2em;
+}
+
+/* "all ranked games", and the peak and low, after the rank: quieter than it. */
+.mahjong-history-rank-note,
+.mahjong-history-rank-range {
+    opacity: 0.7;
+}
+
+.mahjong-history-rank-box {
+    fill: color-mix(in srgb, var(--mahjong-caption-color) 3%, transparent);
+    stroke: color-mix(in srgb, var(--mahjong-caption-color) 30%, transparent);
+    stroke-width: 1;
+}
+
+.mahjong-history-rank-start {
+    stroke: color-mix(in srgb, var(--mahjong-caption-color) 25%, transparent);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+}
+
+.mahjong-history-rank-name {
+    font-size: 11px;
+}
+
+.mahjong-history-rank-path {
+    fill: none;
+    stroke: var(--mahjong-paifu-series-0);
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+.mahjong-history-rank-latest {
+    fill: var(--mahjong-paifu-series-0);
+}
+
+/* The latest game's level, carried on to the plot's edge: where the rank stands now. */
+.mahjong-history-rank-now {
+    stroke: var(--mahjong-paifu-series-0);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+}
+
+.mahjong-history-rank-points {
+    font-weight: 700;
 }
 
 /* Error display */
