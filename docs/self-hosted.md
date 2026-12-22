@@ -27,9 +27,6 @@ I mostly lurk and read on Mastodon. But I do intend post more in the future. My 
 - ![OpenGist](https://assets.tylernguyen.wiki/logos/OpenGist-light.svg#only-light){ .twemoji } ![OpenGist](https://assets.tylernguyen.wiki/logos/OpenGist-dark.svg#only-dark){ .twemoji } __OpenGist__ [_gist.tylernguyen.codes_ :lucide-arrow-up-right:](https://gist.tylernguyen.codes/)
   [:lucide-container:](https://github.com/thomiceli/opengist/pkgs/container/opengist){ .extra title=Container}
   [:lucide-file-code-corner:](https://github.com/thomiceli/opengist){ .extra title="Source Code" }
-- ![Koito](https://assets.tylernguyen.wiki/logos/Koito.webp){ .twemoji } __Koito__: [_koito.tylernguyen.app_ :lucide-arrow-up-right:](https://koito.tylernguyen.app)
-  [:lucide-container:](https://hub.docker.com/r/gabehf/koito){ .extra title=Container}
-  [:lucide-file-code-corner:](https://github.com/gabehf/Koito/){ .extra title="Source Code" }
 - ![Kener](https://assets.tylernguyen.wiki/logos/Kener.svg){ .twemoji } __Kener__: [_status.tylernguyen.app_ :lucide-arrow-up-right:](https://status.tylernguyen.app/)
   [:lucide-container:](https://github.com/rajnandan1/kener/pkgs/container/kener){ .extra title=Container}
   [:lucide-file-code-corner:](https://github.com/rajnandan1/kener){ .extra title="Source Code" }
@@ -130,8 +127,6 @@ This is my fallback for Plex.
 
 - ![anibridge](https://assets.tylernguyen.wiki/logos/plexanibridge.svg){ .twemoji } [AniBridge :lucide-arrow-up-right:](https://github.com/anibridge/anibridge)
   [:lucide-container:](https://github.com/anibridge/anibridge/pkgs/container/anibridge){ .extra title=Container}
-- ![FoxxMD/multi-scrobbler](https://assets.tylernguyen.wiki/logos/Multi-scrobbler.svg){ .twemoji } [FoxxMD/multi-scrobbler :lucide-arrow-up-right:](https://github.com/foxxmd/multi-scrobbler)
-  [:lucide-container:](https://github.com/FoxxMD/multi-scrobbler/pkgs/container/multi-scrobbler){ .extra title=Container}
 
 ## Utilities
 
@@ -142,8 +137,6 @@ This is my fallback for Plex.
   [:lucide-container:](https://github.com/tailscale/golink/pkgs/container/golink){ .extra title=Container}
 - ![taildrive](https://assets.tylernguyen.wiki/logos/Tailscale.webp){ .twemoji } [taildrive :lucide-arrow-up-right:](https://tailscale.com/kb/1369/taildrive)
   [:lucide-container:](https://github.com/tailscale/taildrive/pkgs/container/taildrive){ .extra title=Container}
-- ![UpSnap](https://assets.tylernguyen.wiki/logos/UpSnap.svg){ .twemoji } [UpSnap :lucide-arrow-up-right:](https://github.com/seriousm4x/upsnap)
-  [:lucide-container:](https://github.com/seriousm4x/UpSnap/pkgs/container/upsnap){ .extra title=Container}
 
 ## Databases
 
