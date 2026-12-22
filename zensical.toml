@@ -38,12 +38,16 @@ extra_css = [
     "stylesheets/typeface.css",
     "stylesheets/mahjong.css",
     "stylesheets/simpleicons.css",
+    "https://unpkg.com/katex@0/dist/katex.min.css",
 ]
 extra_javascript = [
     #"javascripts/consent.js",
     "javascripts/mahjong.js",
     "javascripts/tablesort.min.js",
-    "javascripts/tablesort.js"
+    "javascripts/tablesort.js",
+    "javascripts/katex.js",
+    "https://unpkg.com/katex@0/dist/katex.min.js",
+    "https://unpkg.com/katex@0/dist/contrib/auto-render.min.js",
 ]
 
 [project.theme]
@@ -208,6 +212,9 @@ custom_fences = [
 ]
 [project.markdown_extensions.pymdownx.betterem]
 smart_enable = "all"
+
+[project.markdown_extensions]
+pymdownx.arithmatex.generic = true
 
 [project.plugins.meta]
 
