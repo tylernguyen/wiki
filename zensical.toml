@@ -220,6 +220,7 @@ pymdownx.arithmatex.generic = true
 
 [project.plugins.blog]
 blog_dir = "."
+blog_toc = true
 post_readtime = false
 
 [project.plugins.git-revision-date-localized]
