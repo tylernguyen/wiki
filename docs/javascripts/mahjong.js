@@ -11,6 +11,8 @@
     var SEAT_WINDS = ["east", "south", "west", "north"];
     var OPPONENT_SEATS = ["shimo", "toimen", "kami"];
     var POSITIONS = ["self", "shimo", "toimen", "kami"];
+    // A three-player (sanma) table: nobody sits across.
+    var SANMA_POSITIONS = ["self", "shimo", "kami"];
     var MAX_DORA_INDICATORS = 5;
     var DISCARD_ROW_SIZE = 6;
     var STICKS = [
@@ -72,10 +74,10 @@
         return String(number).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     }
 
-    function use(asset, theme, width, height) {
+    function use(asset, folder, width, height) {
         return (
             '<svg width="' + (width || TILE_WIDTH) + '" height="' + (height || TILE_HEIGHT) +
-            '" aria-hidden="true" focusable="false"><use xlink:href="#mj-' + theme + "-" + asset + '"/></svg>'
+            '" aria-hidden="true" focusable="false"><use xlink:href="#mj-' + folder + "-" + asset + '"/></svg>'
         );
     }
 
@@ -96,16 +98,16 @@
         return { notation: "0", back: true, rotated: false, added: false, tsumogiri: false, called: false };
     }
 
-    /* Draws boards. With the auto theme, ``scheme`` ("light" or "dark") draws only that scheme's
-       tile artwork: the browser builds every <use>'s copy of its symbol, even one the CSS hides, so
-       both would make each redraw take over twice as long. Without it, tiles carry both, as
-       MahjongRenderer draws them. */
-    function Board(options, scheme) {
+    /* Draws boards, with the same markup as MahjongRenderer. */
+    function Board(options) {
         this.theme = options.theme;
+        // The tile art (one drawing for both themes, its colours set by the stylesheet), and any
+        // tiles drawn from another folder (the 1p's alternative designs), by notation.
+        this.art = options.art || "default";
+        this.overrides = options.ov || {};
         this.kanStyle = options.kan;
         this.tableClass = options.table;
         this.tileNames = options.tiles; // each tile's accessible name, by its notation
-        this.scheme = scheme || null;
     }
 
     Board.prototype.markerClasses = function (tile) {
@@ -135,13 +137,7 @@
         var classes = ["mahjong-tile"].concat(this.markerClasses(tile));
         if (this.theme === "light" || this.theme === "dark") classes.push("mahjong-theme-" + this.theme);
         var label = escapeHtml(name + note);
-        var svg = this.theme === "auto" ? "" : use(tile.notation, this.theme);
-        if (this.theme === "auto" && this.scheme !== "dark") {
-            svg += '<span class="mahjong-tile-light">' + use(tile.notation, "light") + "</span>";
-        }
-        if (this.theme === "auto" && this.scheme !== "light") {
-            svg += '<span class="mahjong-tile-dark">' + use(tile.notation, "dark") + "</span>";
-        }
+        var svg = use(tile.notation, this.overrides[tile.notation] || this.art);
         return (
             '<span class="' + classes.join(" ") + '" data-tile="' + tile.notation + '" role="img" ' +
             'aria-label="' + label + '" title="' + label + '">' + svg + "</span>"
@@ -263,6 +259,16 @@
             });
             parts.push("</div>", "</div>");
         }
+        if (hand.kita) {
+            // Sanma's nukidora: each North set aside stands right of the melds.
+            var kita = this.tile(parseToken("4z"), " (kita)");
+            parts.push(
+                '<div class="mahjong-hand-kita" role="group" aria-label="Kita: ' + hand.kita + '">',
+                '<div class="mahjong-tiles">'
+            );
+            for (var k = 0; k < hand.kita; k++) parts.push(kita);
+            parts.push("</div>", "</div>");
+        }
         parts.push("</div>");
         return parts;
     };
@@ -378,7 +384,9 @@
             if (marker) parts.push(roundMarker(marker));
             parts.push("</div>");
         }
-        if (hand.closed.length || hand.melds.length || hand.draw) parts = parts.concat(this.handRow(hand, standing));
+        if (hand.closed.length || hand.melds.length || hand.draw || hand.kita) {
+            parts = parts.concat(this.handRow(hand, standing));
+        }
         return parts;
     };
 
@@ -453,7 +461,7 @@
         }
         var markerWind =
             ROUND_MARKERS[board.roundWind] && board.roundNumber !== null
-                ? SEAT_WINDS[(((1 - board.roundNumber) % 4) + 4) % 4]
+                ? SEAT_WINDS[(((1 - board.roundNumber) % board.players) + board.players) % board.players]
                 : null;
         var parts = [];
         if (onTable) parts.push('<div class="' + this.tableClass + '">');
@@ -485,10 +493,10 @@
         return parts.join("");
     };
 
-    /* The table at a step, seen from seat ``pov``: paifu.build_board. */
     /* The table at a step, seen from seat pov (paifu.build_board): unless tsumogiri is false, its
        tsumogiri discards are marked. */
     function boardFromStep(data, roundIndex, stepIndex, pov, openHands, tsumogiri) {
+        var players = playerCount(data);
         var round = data.rounds[roundIndex];
         var step = round.s[stepIndex];
         // At a round's end, the players who show their hands there (paifu.shown_seats) show them.
@@ -498,11 +506,12 @@
             var closed = view.h.map(hidden ? backTile : parseToken);
             var draw = view.w ? (hidden ? backTile() : parseToken(view.w)) : null;
             return {
-                seatWind: SEAT_WINDS[(((seat - round.d) % 4) + 4) % 4],
+                seatWind: SEAT_WINDS[(((seat - round.d) % players) + players) % players],
                 score: view.p,
                 name: data.names ? data.names[seat] : null,
                 closed: closed,
                 draw: draw,
+                kita: view.n || 0,
                 melds: view.m.map(function (meld) {
                     return { type: meld.t, source: meld.f, tiles: meld.s.map(parseToken) };
                 }),
@@ -514,9 +523,10 @@
             };
         });
         var board = hands[pov];
+        board.players = players;
         board.opponents = {};
-        OPPONENT_SEATS.forEach(function (position, i) {
-            board.opponents[position] = hands[(pov + i + 1) % 4];
+        positionsOf(data).slice(1).forEach(function (position, i) {
+            board.opponents[position] = hands[(pov + i + 1) % players];
         });
         board.dora = step.o.map(parseToken);
         board.ura = (step.u || []).map(parseToken);
@@ -535,22 +545,46 @@
         return board;
     }
 
+    /* The players at the table: 4, or 3 for sanma. */
+    function playerCount(data) {
+        return data.pl || 4;
+    }
+
+    /* The board's positions in turn order from the bottom player. */
+    function positionsOf(data) {
+        return playerCount(data) === 3 ? SANMA_POSITIONS : POSITIONS;
+    }
+
     /* Whether the draw buttons stop at a step: each of seat ``pov``'s draws, and each round's
        deal and result. */
     function isDrawStop(step, pov) {
         return step.t === "deal" || step.t === "result" || (step.t === "draw" && step.a === pov);
     }
 
+    /* A draw's or plain discard's words, which the page leaves out where they're the usual ones
+       (paifu.py's default_event words them the same). */
+    function defaultEvent(data, step) {
+        if (step.t === "draw") return data.names[step.a] + " draws " + data.tiles[step.s[step.a].w];
+        var token = step.s[step.l[0]].d[step.l[1]];
+        return (
+            data.names[step.l[0]] + " discards " + data.tiles[token.slice(-2)] +
+            (token.slice(0, -2).indexOf("t") >= 0 ? " (tsumogiri)" : "")
+        );
+    }
+
     /* Rebuild each round's steps in place: the page gives the first in full, then each with only
        the keys that changed since the one before, and its seats likewise. */
     function expandSteps(data) {
+        var players = playerCount(data);
         data.rounds.forEach(function (round) {
-            var before = { s: [{}, {}, {}, {}] };
+            var before = { s: [] };
+            for (var seat = 0; seat < players; seat++) before.s.push({});
             round.s = round.s.map(function (change) {
                 var step = Object.assign({}, before, change);
                 step.s = before.s.map(function (seat, index) {
                     return Object.assign({}, seat, change.s[index]);
                 });
+                if (!("e" in change) && (step.t === "draw" || step.t === "discard")) step.e = defaultEvent(data, step);
                 before = step;
                 return step;
             });
@@ -612,8 +646,9 @@
         var count = steps.length;
         var names = [];
         var lanes = [];
-        for (var offset = 0; offset < 4; offset++) {
-            var seat = (pov + offset) % 4;
+        var players = playerCount(data);
+        for (var offset = 0; offset < players; offset++) {
+            var seat = (pov + offset) % players;
             var povClass = offset === 0 ? " is-pov" : "";
             var band = "";
             var marks = [];
@@ -624,7 +659,7 @@
                     else if (step.di && step.di.indexOf(seat) >= 0) kind = "deal-in";
                     else if (!step.wn || !step.wn.length) kind = "ryuukyoku";
                 } else if (step.a === seat) {
-                    kind = { draw: "turn", call: "call", kan: "kan", riichi: "riichi" }[step.t] || null;
+                    kind = { draw: "turn", call: "call", kan: "kan", kita: "kan", riichi: "riichi" }[step.t] || null;
                 }
                 if (kind === "riichi") {
                     band = '<span class="mahjong-paifu-band" style="--at:' + timelineAt(i, count) + '"></span>';
@@ -656,11 +691,10 @@
         return { names: names.join(""), lanes: lanes.join("") };
     }
 
-    function renderStep(data, roundIndex, stepIndex, pov, openHands, scheme, tsumogiri) {
-        return new Board(data, scheme).render(boardFromStep(data, roundIndex, stepIndex, pov, openHands, tsumogiri));
+    function renderStep(data, roundIndex, stepIndex, pov, openHands, tsumogiri) {
+        return new Board(data).render(boardFromStep(data, roundIndex, stepIndex, pov, openHands, tsumogiri));
     }
 
-    /* The viewer: wires a figure's controls to its steps. */
     /* Autoplay: a step a second at 1x speed, with a longer look at each round's result. */
     var PLAY_STEP_MS = 1000;
     var PLAY_HOLD = { result: 3 };
@@ -696,19 +730,919 @@
         return best;
     }
 
+    /* Tiles in MPSZ notation, each run of a suit under one letter: ["1m", "2m", "5p"] is "12m5p". */
+    function tileRun(notations) {
+        var text = "";
+        var ranks = "";
+        var suit = null;
+        notations.forEach(function (notation) {
+            if (notation[1] !== suit && ranks) {
+                text += ranks + suit;
+                ranks = "";
+            }
+            suit = notation[1];
+            ranks += notation[0];
+        });
+        return ranks ? text + ranks + suit : text;
+    }
+
+    /* A meld as a figure writes it: (406m<), [5555m], or (555+5m<) for an added kan. */
+    function meldNotation(meld) {
+        var tiles = meld.s.map(parseToken);
+        var suit = tiles[0].notation[1];
+        var ranks = tiles.map(function (tile) {
+            return tile.notation[0];
+        });
+        if (meld.t === "kan_closed") return "[" + ranks.join("") + suit + "]";
+        var base = ranks.join("");
+        if (meld.t === "kan_added") {
+            var added = tiles.map(function (tile) {
+                return tile.added;
+            }).indexOf(true);
+            if (added < 0) added = ranks.length - 1;
+            base = ranks.slice(0, added).concat(ranks.slice(added + 1)).join("") + "+" + ranks[added];
+        }
+        return "(" + base + suit + meld.f + ")";
+    }
+
+    /* Seat ``seat``'s hand at a step, written as a figure's source: the hand and its melds, then
+       its draw and (sanma) kita on lines of their own, so it pastes into a mahjong block. */
+    function handNotation(data, roundIndex, stepIndex, seat) {
+        var view = data.rounds[roundIndex].s[stepIndex].s[seat];
+        var notation = function (token) {
+            return parseToken(token).notation;
+        };
+        var hand = [tileRun(view.h.map(notation))].concat(view.m.map(meldNotation)).filter(Boolean);
+        var lines = [hand.join(" ")];
+        if (view.w) lines.push("draw: " + notation(view.w));
+        if (view.n) lines.push("kita: " + view.n);
+        return lines.join("\n");
+    }
+
+    /* Put text on the clipboard: a promise of whether it's there. Without the Clipboard API (an
+       http page), the older copy command from a selected textarea. */
+    function copyText(text) {
+        function fallback() {
+            var area = document.createElement("textarea");
+            area.value = text;
+            area.setAttribute("readonly", "");
+            area.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+            document.body.appendChild(area);
+            area.select();
+            try {
+                return document.execCommand("copy");
+            } catch (error) {
+                return false;
+            } finally {
+                area.remove();
+            }
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(text).then(
+                function () {
+                    return true;
+                },
+                function () {
+                    return fallback();
+                }
+            );
+        }
+        return Promise.resolve(fallback());
+    }
+
+    /* Save a file from a blob. The link stays out of the page, where instant navigation would
+       take its click for a page to load. */
+    function download(blob, name) {
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement("a");
+        link.href = url;
+        link.download = name;
+        link.click();
+        setTimeout(function () {
+            URL.revokeObjectURL(url);
+        }, 10000);
+    }
+
+    /* A picture of the board, drawn as plain SVG: tiles, edges, shadows, badges, sticks and text as
+       SVG shapes, every colour written out, so it opens in any SVG editor as well as a browser.
+
+       Where everything goes comes from the board itself, laid out off screen in a shadow root with
+       only the board's own stylesheet: as on a desktop's screen (the stylesheet's screen-width rules
+       left out), at PICTURE_LAYOUT wide, with a rem of PICTURE_REM. So it's the same picture from any
+       screen. The drawing follows the stylesheet's look (mahjong.css's table section): every tile's
+       3D edge faces the bottom of the screen, whatever its seat. The PNG is that SVG drawn
+       PICTURE_WIDTH pixels wide. */
+    var PICTURE_MARGIN = 12; // CSS px around the table, for the tiles' shadows
+    var PICTURE_WIDTH = 3072; // the PNG's width, in pixels
+    var PICTURE_LAYOUT = 680; // the figure's width (CSS px): full-size table tiles at PICTURE_REM
+    var PICTURE_REM = 20; // CSS px
+    // Media rules the picture leaves out: those for the screen's size, and print.
+    var LEFT_OUT_MEDIA = /width|height|aspect-ratio|orientation|\bprint\b/i;
+    var PLAYER_ANGLES = { self: 0, shimo: -90, toimen: 180, kami: 90 };
+    var fontData = {}; // promises of web fonts as data: URLs, by URL
+    var fetchedRules = {}; // promises of other sites' stylesheets' rules, by URL
+    var symbolSerializer = null;
+
+    function pixels(value) {
+        return parseFloat(value) || 0;
+    }
+
+    function round(number) {
+        return Math.round(number * 100) / 100;
+    }
+
+    var colorContext = null;
+    var colorCache = {};
+
+    /* A CSS colour as {hex, alpha} in sRGB, or null for none or transparent: resolved by an element
+       (for color-mix() and relative colours) and read back from a canvas, so the picture's colours
+       are plain hex whatever the stylesheet wrote. */
+    function cssColor(value) {
+        value = String(value || "").trim();
+        if (!value) return null;
+        if (Object.prototype.hasOwnProperty.call(colorCache, value)) return colorCache[value];
+        if (!colorContext) {
+            var canvas = document.createElement("canvas");
+            canvas.width = canvas.height = 1;
+            colorContext = canvas.getContext("2d", { willReadFrequently: true });
+        }
+        // Computed colours (rgb(), hex) go straight to the canvas; the rest (color-mix(), relative
+        // colours) are resolved by an element first.
+        var resolved = value;
+        if (!/^(#|rgba?\()/i.test(value)) {
+            var probe = document.createElement("i");
+            probe.style.color = value;
+            if (probe.style.color) {
+                document.body.appendChild(probe);
+                resolved = getComputedStyle(probe).color;
+                probe.remove();
+            }
+        }
+        colorContext.clearRect(0, 0, 1, 1);
+        colorContext.fillStyle = "rgba(0, 0, 0, 0)";
+        colorContext.fillStyle = resolved;
+        colorContext.fillRect(0, 0, 1, 1);
+        var data = colorContext.getImageData(0, 0, 1, 1).data;
+        var color = data[3]
+            ? {
+                  hex: "#" + [data[0], data[1], data[2]].map(function (c) {
+                      return ("0" + c.toString(16)).slice(-2);
+                  }).join(""),
+                  alpha: round(data[3] / 255),
+              }
+            : null;
+        colorCache[value] = color;
+        return color;
+    }
+
+    /* A fill or stroke attribute for a colour, with its opacity where it has one. */
+    function paint(attribute, color) {
+        if (!color) return " " + attribute + '="none"';
+        return " " + attribute + '="' + color.hex + '"' +
+            (color.alpha < 1 ? " " + attribute + '-opacity="' + color.alpha + '"' : "");
+    }
+
+    /* A rectangle's path, its corners rounded by radii [top left, top right, bottom right, bottom left]. */
+    function roundedRect(x, y, width, height, radii) {
+        var r = radii.map(function (radius) {
+            return Math.max(0, Math.min(radius, width / 2, height / 2));
+        });
+        return (
+            "M" + round(x + r[0]) + " " + round(y) +
+            "H" + round(x + width - r[1]) + (r[1] ? "A" + round(r[1]) + " " + round(r[1]) + " 0 0 1 " + round(x + width) + " " + round(y + r[1]) : "") +
+            "V" + round(y + height - r[2]) + (r[2] ? "A" + round(r[2]) + " " + round(r[2]) + " 0 0 1 " + round(x + width - r[2]) + " " + round(y + height) : "") +
+            "H" + round(x + r[3]) + (r[3] ? "A" + round(r[3]) + " " + round(r[3]) + " 0 0 1 " + round(x) + " " + round(y + height - r[3]) : "") +
+            "V" + round(y + r[0]) + (r[0] ? "A" + round(r[0]) + " " + round(r[0]) + " 0 0 1 " + round(x + r[0]) + " " + round(y) : "") +
+            "Z"
+        );
+    }
+
+    /* Write var()s out of a tile drawing's markup with the values ``lookup`` gives (or their fallbacks). */
+    function resolveVars(markup, lookup) {
+        return markup.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*?))?\s*\)/g, function (whole, name, fallback) {
+            var value = lookup(name);
+            return value || fallback || "";
+        });
+    }
+
+    /* The SVG being drawn: its shapes, and the gradients, filters and tile drawings they use. */
+    function Picture() {
+        this.parts = [];
+        this.defs = {};
+        this.symbols = {};
+        this.count = 0;
+    }
+
+    Picture.prototype.def = function (key, make) {
+        if (!this.defs[key]) {
+            var id = "mj-picture-" + ++this.count;
+            this.defs[key] = { id: id, markup: make(id) };
+        }
+        return this.defs[key].id;
+    };
+
+    /* A gradient of hard-edged bands [from, to, colour] (px along ``length``), down (or across:
+       "right" or "left") the shape that uses it. */
+    Picture.prototype.bands = function (bands, length, direction) {
+        var stops = [];
+        bands.forEach(function (band) {
+            var from = round(Math.max(0, Math.min(1, band[0] / length)) * 1000) / 1000;
+            var to = round(Math.max(0, Math.min(1, band[1] / length)) * 1000) / 1000;
+            [from, to].forEach(function (offset) {
+                var color = band[2];
+                stops.push(
+                    '<stop offset="' + offset + '" stop-color="' + (color ? color.hex : "#000") + '"' +
+                        (!color || color.alpha < 1 ? ' stop-opacity="' + (color ? color.alpha : 0) + '"' : "") + "/>"
+                );
+            });
+        });
+        var line = { down: 'x2="0" y2="1"', right: 'x2="1" y2="0"', left: 'x1="1" x2="0" y2="0"' }[direction || "down"];
+        var body = stops.join("");
+        return "url(#" + this.def("gradient " + line + body, function (id) {
+            return '<linearGradient id="' + id + '" ' + line + ">" + body + "</linearGradient>";
+        }) + ")";
+    };
+
+    Picture.prototype.blur = function (deviation) {
+        deviation = round(deviation);
+        return "url(#" + this.def("blur " + deviation, function (id) {
+            return '<filter id="' + id + '" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="' + deviation + '"/></filter>';
+        }) + ")";
+    };
+
+    Picture.prototype.brightness = function (amount) {
+        return "url(#" + this.def("brightness " + amount, function (id) {
+            var channels = ["R", "G", "B"].map(function (c) {
+                return "<feFunc" + c + ' type="linear" slope="' + amount + '"/>';
+            });
+            // In sRGB, as CSS's brightness() works (SVG filters default to linear light).
+            return '<filter id="' + id + '" color-interpolation-filters="sRGB"><feComponentTransfer>' + channels.join("") +
+                "</feComponentTransfer></filter>";
+        }) + ")";
+    };
+
+    Picture.prototype.dropShadow = function (dy, blur, color) {
+        dy = round(dy);
+        blur = round(blur);
+        return "url(#" + this.def("drop " + dy + " " + blur + " " + (color && color.hex) + (color && color.alpha), function (id) {
+            return (
+                '<filter id="' + id + '" x="-20%" y="-20%" width="140%" height="140%">' +
+                '<feGaussianBlur in="SourceAlpha" stdDeviation="' + blur / 2 + '"/><feOffset dy="' + dy + '" result="o"/>' +
+                '<feFlood flood-color="' + (color ? color.hex : "#000") + '" flood-opacity="' + (color ? color.alpha : 0.35) + '"/>' +
+                '<feComposite in2="o" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
+            );
+        }) + ")";
+    };
+
+    /* A tile drawing (or stick, or round marker) by its symbol id, ``width`` x ``height`` about
+       (cx, cy), turned ``angle`` degrees. */
+    Picture.prototype.use = function (id, cx, cy, width, height, angle) {
+        this.symbols[id] = true;
+        this.parts.push(
+            '<use xlink:href="#' + id + '" x="' + round(-width / 2) + '" y="' + round(-height / 2) + '" width="' + round(width) +
+                '" height="' + round(height) + '" transform="translate(' + round(cx) + " " + round(cy) + ")" +
+                (angle ? " rotate(" + angle + ")" : "") + '"/>'
+        );
+    };
+
+    Picture.prototype.path = function (d, fill, extra) {
+        this.parts.push('<path d="' + d + '"' + fill + (extra || "") + "/>");
+    };
+
+    /* The board's own rules, as on a desktop's screen: its stylesheet without the rules for small
+       screens (whose custom properties go in ``dropped``), :root as the shadow root's host, and rem
+       as PICTURE_REM. */
+    function boardRules(rules, dropped) {
+        var parts = [];
+        Array.prototype.forEach.call(rules, function (rule) {
+            if (typeof CSSMediaRule !== "undefined" && rule instanceof CSSMediaRule) {
+                var media = rule.media.mediaText;
+                if (LEFT_OUT_MEDIA.test(media)) {
+                    rule.cssText.replace(/(--[\w-]+)\s*:/g, function (whole, name) {
+                        dropped[name] = true;
+                        return whole;
+                    });
+                } else if (window.matchMedia(media).matches) {
+                    parts.push(boardRules(rule.cssRules, dropped));
+                }
+            } else if (typeof CSSSupportsRule !== "undefined" && rule instanceof CSSSupportsRule) {
+                parts.push("@supports " + rule.conditionText + "{" + boardRules(rule.cssRules, dropped) + "}");
+            } else if (typeof CSSLayerBlockRule !== "undefined" && rule instanceof CSSLayerBlockRule) {
+                parts.push("@layer " + rule.name + "{" + boardRules(rule.cssRules, dropped) + "}");
+            } else if (
+                !(typeof CSSImportRule !== "undefined" && rule instanceof CSSImportRule) &&
+                !(typeof CSSFontFaceRule !== "undefined" && rule instanceof CSSFontFaceRule)
+            ) {
+                parts.push(rule.cssText);
+            }
+        });
+        return parts.join("\n");
+    }
+
+    function remToPixels(css) {
+        return css.replace(/(-?)(\d*\.?\d+)rem\b/g, "calc($1$2 * " + PICTURE_REM + "px)");
+    }
+
+    /* The board's stylesheet, from the page's stylesheets that style the figures: mahjong.css, and
+       any with a site's own theme. */
+    function boardStyles() {
+        var dropped = {};
+        var css = [];
+        Array.prototype.forEach.call(document.styleSheets, function (sheet) {
+            var rules;
+            try {
+                rules = sheet.cssRules;
+            } catch (error) {
+                return; // another site's, which isn't the board's
+            }
+            var styled = Array.prototype.some.call(rules, function (rule) {
+                return rule.cssText.indexOf(".mahjong-") >= 0;
+            });
+            if (styled) css.push(boardRules(rules, dropped));
+        });
+        var text = remToPixels(css.join("\n")).replace(/:root\b/g, ":host");
+        // Nothing moves in a picture: an animation would be caught at its start.
+        text += "\n*,*::before,*::after{animation:none!important;transition:none!important}";
+        return { css: text, dropped: dropped };
+    }
+
+    /* A copy of the table laid out off screen for the picture (see above): in a copy of its figure
+       with the figure's classes, inline style, custom properties (but those the small-screen rules
+       set), font and colour. */
+    function boardLayout(table) {
+        var styles = boardStyles();
+        var figure = table.parentElement;
+        var host = document.createElement("div");
+        host.setAttribute("aria-hidden", "true");
+        host.style.cssText = "position:fixed;top:0;left:-100000px;width:" + PICTURE_LAYOUT + "px;pointer-events:none";
+        var root = host.attachShadow({ mode: "open" });
+        var style = document.createElement("style");
+        style.textContent = styles.css;
+        var copy = document.createElement(figure.localName);
+        copy.className = figure.className;
+        if (figure.getAttribute("style")) copy.setAttribute("style", figure.getAttribute("style"));
+        var computed = getComputedStyle(figure);
+        for (var i = 0; i < computed.length; i++) {
+            var name = computed[i];
+            if (name.indexOf("--") === 0 && !styles.dropped[name]) {
+                copy.style.setProperty(name, remToPixels(computed.getPropertyValue(name)));
+            }
+        }
+        copy.style.fontFamily = computed.fontFamily;
+        copy.style.color = computed.color;
+        copy.style.lineHeight = String(pixels(computed.lineHeight) / pixels(computed.fontSize) || "normal");
+        copy.style.setProperty("width", PICTURE_LAYOUT + "px", "important");
+        copy.style.setProperty("margin", "0", "important");
+        var clone = table.cloneNode(true);
+        copy.appendChild(clone);
+        // Rules written for the page's typeset content find it in the same place.
+        var outer = copy;
+        if (figure.closest(".md-typeset")) {
+            outer = document.createElement("div");
+            outer.className = "md-typeset";
+            outer.appendChild(copy);
+        }
+        root.append(style, outer);
+        document.body.appendChild(host);
+        return { host: host, table: clone };
+    }
+
+    /* Draw the laid-out table (see boardLayout) as SVG shapes, in the order the page paints them. */
+    function drawBoard(table, picture) {
+        var origin = table.getBoundingClientRect();
+        function box(element) {
+            var rect = element.getBoundingClientRect();
+            return {
+                x: rect.left - origin.left + PICTURE_MARGIN,
+                y: rect.top - origin.top + PICTURE_MARGIN,
+                w: rect.width,
+                h: rect.height,
+            };
+        }
+        var measure = document.createElement("canvas").getContext("2d");
+        // The tile drawing an element's <use> shows.
+        function symbolId(element) {
+            var use = element.querySelector("use");
+            return use ? (use.getAttribute("xlink:href") || use.getAttribute("href") || "").replace(/^#/, "") : "";
+        }
+
+        function drawBox(element, style, angle) {
+            var color = cssColor(style.backgroundColor);
+            if (!color || style.visibility !== "visible") return;
+            var b = box(element);
+            if (!b.w || !b.h) return;
+            var scale = (angle % 180 ? b.h : b.w) / pixels(style.width) || 1;
+            var radius = pixels(style.borderTopLeftRadius) * scale;
+            picture.path(roundedRect(b.x, b.y, b.w, b.h, [radius, radius, radius, radius]), paint("fill", color));
+        }
+
+        /* A text node's lines (as the browser broke them), each drawn upright in its seat. */
+        function drawText(node, style, angle) {
+            if (!node.nodeValue.trim() || style.visibility !== "visible") return;
+            var color = cssColor(style.color);
+            if (!color) return;
+            var range = document.createRange();
+            var words = [];
+            var pattern = /\S+/g;
+            var match;
+            while ((match = pattern.exec(node.nodeValue))) {
+                range.setStart(node, match.index);
+                range.setEnd(node, match.index + match[0].length);
+                var rect = range.getBoundingClientRect();
+                if (rect.width || rect.height) words.push({ text: match[0], rect: rect });
+            }
+            // Which line a word's on: its place along the text's downward direction on screen.
+            var line = {
+                0: function (r) { return r.top; },
+                90: function (r) { return -r.right; },
+                180: function (r) { return -r.bottom; },
+                270: function (r) { return r.left; },
+            }[((angle % 360) + 360) % 360];
+            var lines = [];
+            words.forEach(function (word) {
+                var last = lines[lines.length - 1];
+                if (last && Math.abs(line(word.rect) - last.at) < 1) {
+                    last.words.push(word);
+                } else {
+                    lines.push({ at: line(word.rect), words: [word] });
+                }
+            });
+            var size = pixels(style.fontSize);
+            measure.font = style.fontStyle + " " + style.fontWeight + " " + size + "px " + style.fontFamily;
+            lines.forEach(function (entry) {
+                var text = entry.words.map(function (word) {
+                    return word.text;
+                }).join(" ");
+                var left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+                entry.words.forEach(function (word) {
+                    left = Math.min(left, word.rect.left);
+                    top = Math.min(top, word.rect.top);
+                    right = Math.max(right, word.rect.right);
+                    bottom = Math.max(bottom, word.rect.bottom);
+                });
+                var width = angle % 180 ? bottom - top : right - left;
+                var height = angle % 180 ? right - left : bottom - top;
+                var metrics = measure.measureText(text);
+                var ascent = metrics.fontBoundingBoxAscent || size * 0.8;
+                var descent = metrics.fontBoundingBoxDescent || size * 0.2;
+                // The text's box is its font's ascent and descent at the size it's drawn: the zoom.
+                var scale = height / (ascent + descent) || 1;
+                var cx = (left + right) / 2 - origin.left + PICTURE_MARGIN;
+                var cy = (top + bottom) / 2 - origin.top + PICTURE_MARGIN;
+                var numeric = style.fontVariantNumeric && style.fontVariantNumeric !== "normal"
+                    ? ' style="font-variant-numeric:' + style.fontVariantNumeric + '"' : "";
+                // textLength holds each run to its width on the page, so where an app draws the text in
+                // another font (one that can't load the embedded fonts), runs still meet as they do here.
+                picture.parts.push(
+                    '<text x="' + round(-width / 2) + '" y="' + round(-height / 2 + ascent * scale) + '" textLength="' +
+                        round(width) + '" lengthAdjust="spacingAndGlyphs" transform="translate(' +
+                        round(cx) + " " + round(cy) + ")" + (angle ? " rotate(" + angle + ")" : "") + '" font-family="' +
+                        escapeHtml(style.fontFamily) + '" font-size="' + round(size * scale) + '" font-weight="' + style.fontWeight + '"' +
+                        (style.fontStyle !== "normal" ? ' font-style="' + style.fontStyle + '"' : "") + numeric +
+                        paint("fill", color) + ">" + escapeHtml(text) + "</text>"
+                );
+            });
+        }
+
+        function drawSymbol(svg, angle) {
+            var id = symbolId(svg);
+            if (!id) return;
+            var b = box(svg);
+            if (!b.w || !b.h) return;
+            picture.use(id, b.x + b.w / 2, b.y + b.h / 2, angle % 180 ? b.h : b.w, angle % 180 ? b.w : b.h, angle);
+        }
+
+        /* A tile: its face and drawing, and its 3D edge, which faces the bottom of the screen with a
+           shadow below it; in the dead wall, a stack's edge; and for the other players' hidden hands,
+           standing backs. (mahjong.css draws the same with box-shadows and ::before.) */
+        function drawTile(tile, style, player, zoom) {
+            var b = box(tile);
+            if (!b.w || !b.h) return;
+            var list = tile.classList;
+            var angle = (PLAYER_ANGLES[player] || 0) + (list.contains("mahjong-tile-rotated") ? 90 : 0);
+            var sideways = Math.abs(angle % 180) === 90;
+            var scale = (sideways ? b.h : b.w) / pixels(style.width) || 1; // CSS px to picture px
+            var value = function (name) {
+                return style.getPropertyValue(name).trim();
+            };
+            var depth = pixels(value("--mahjong-tile-depth")) * zoom;
+            var radius = pixels(style.borderTopLeftRadius) * scale;
+            var border = pixels(style.borderTopWidth) * scale;
+            var back = list.contains("mahjong-tile-back");
+            var standing = list.contains("mahjong-tile-standing");
+            var stacked = tile.closest(".mahjong-dora-stack");
+            var wall = tile.closest(".mahjong-dora-wall");
+            var sideSeat = player === "shimo" || player === "kami";
+            var backShare = pixels(value("--mahjong-standing-back")) / 100; // of the face shown as back
+            var colors = {
+                bg: cssColor(value("--mahjong-tile-bg")),
+                side: cssColor(value("--mahjong-tile-side")),
+                back: cssColor(value("--mahjong-tile-back")),
+                shadow: cssColor(value("--mahjong-tile-shadow")),
+                wallEdge: cssColor(value("--mahjong-wall-edge")),
+                face: cssColor(style.backgroundColor),
+                border: cssColor(style.borderTopColor),
+            };
+            colors.backEdge = cssColor(value("--mahjong-tile-back-edge"));
+            colors.seam =
+                cssColor(value("--mahjong-wall-seam")) ||
+                cssColor("color-mix(in srgb, " + value("--mahjong-tile-back") + ", black 25%)");
+            if (wall) colors.border = cssColor(value("--mahjong-tile-border"));
+            if (wall && back) colors.border = colors.backEdge;
+            var bottom = b.y + b.h;
+            var full = [radius, radius, radius, radius];
+            var farCorners = [0, 0, radius, radius];
+
+            var effects = "";
+            var opacity = parseFloat(style.opacity);
+            if (opacity < 1) effects += ' opacity="' + opacity + '"';
+            var brightness = /brightness\(([\d.]+)\)/.exec(style.filter);
+            if (brightness) effects += ' filter="' + picture.brightness(brightness[1]) + '"';
+            picture.parts.push("<g" + effects + ">");
+
+            // The edge: where it starts below the face, how long it is, its bands (from the face out),
+            // and whether it casts the tile's shadow.
+            var edge = null;
+            var faceFill = paint("fill", colors.face);
+            var corner = back ? colors.backEdge : colors.side;
+            if (wall && !stacked) {
+                var length = 2 * depth + zoom;
+                var seam = [depth, depth + zoom, colors.seam];
+                edge = {
+                    start: bottom,
+                    length: length,
+                    bands: back
+                        ? [[0, 0.35 * depth, colors.backEdge], [0.35 * depth, depth, colors.wallEdge], seam,
+                           [depth + zoom, 1.35 * depth, colors.backEdge], [1.35 * depth, length, colors.wallEdge]]
+                        : [[0, 0.65 * depth, colors.wallEdge], [0.65 * depth, depth, colors.backEdge], seam,
+                           [depth + zoom, 1.35 * depth, colors.backEdge], [1.35 * depth, length, colors.wallEdge]],
+                };
+                corner = back ? colors.backEdge : colors.wallEdge;
+            } else if (stacked) {
+                edge = { start: bottom, length: depth, bands: [[0, 0.65 * depth, colors.wallEdge], [0.65 * depth, depth, colors.backEdge]] };
+                corner = colors.wallEdge;
+            } else if (standing && player === "toimen") {
+                // Its back faces the viewer: no edge, just a shadow under the tile.
+                picture.path(roundedRect(b.x, b.y + 4 * zoom, b.w, b.h, full), paint("fill", colors.shadow), ' filter="' + picture.blur(1.5 * zoom) + '"');
+                var face = (1 - backShare) * b.h;
+                faceFill = ' fill="' + picture.bands([[0, face, colors.bg], [face, b.h, colors.back]], b.h) + '"';
+                corner = null;
+            } else if (standing) {
+                // Seen from the side: the back's band on the face's far side, and a plain edge, but
+                // the end tile's, where the band carries on round the edge.
+                var towards = player === "shimo" ? "right" : "left";
+                var band = backShare * b.w;
+                faceFill = ' fill="' + picture.bands([[0, band, colors.back], [band, b.w, colors.bg]], b.w, towards) + '"';
+                var row = tile.parentElement.children;
+                var end = player === "shimo" ? row[0] === tile : row[row.length - 1] === tile;
+                edge = { start: bottom - border, length: depth, bands: [[0, depth, colors.side]], shadow: true };
+                if (end) {
+                    edge.start -= radius;
+                    edge.length += radius;
+                    edge.across = picture.bands(
+                        [[0, border, colors.border], [border, band, colors.back], [band, b.w, colors.side]], b.w, towards
+                    );
+                }
+                corner = colors.side;
+            } else if (back && sideSeat) {
+                var side = 1.2 * depth;
+                edge = { start: bottom, length: side, bands: [[0, 0.35 * depth, colors.backEdge], [0.35 * depth, side, colors.side]], shadow: true };
+            } else if (back) {
+                edge = { start: bottom - border, length: depth, bands: [[0, 0.35 * depth, colors.backEdge], [0.35 * depth, depth, colors.side]], shadow: true };
+            } else {
+                edge = { start: bottom - border, length: depth, bands: [[0, 0.7 * depth, colors.side], [0.7 * depth, depth, colors.back]], shadow: true };
+            }
+
+            var edgePath = edge && roundedRect(b.x, edge.start, b.w, edge.length, farCorners);
+            if (edge && edge.shadow) {
+                picture.path(
+                    roundedRect(b.x, edge.start + 4 * zoom, b.w, edge.length, farCorners),
+                    paint("fill", colors.shadow),
+                    ' filter="' + picture.blur(1.5 * zoom) + '"'
+                );
+            }
+            // The face's own colour fills its rounded corners above the edge (a box-shadow 3px lower).
+            if (corner) picture.path(roundedRect(b.x, b.y + 3 * zoom, b.w, b.h, full), paint("fill", corner));
+            // The face, outlined inside its edge.
+            var stroke = border || (wall ? zoom : 0);
+            picture.path(
+                roundedRect(b.x + stroke / 2, b.y + stroke / 2, b.w - stroke, b.h - stroke, full.map(function (r) {
+                    return Math.max(0, r - stroke / 2);
+                })),
+                faceFill,
+                stroke ? paint("stroke", colors.border) + ' stroke-width="' + round(stroke) + '"' : ""
+            );
+            if (edge) picture.path(edgePath, ' fill="' + (edge.across || picture.bands(edge.bands, edge.length)) + '"');
+            // The drawing, in the face's padding.
+            var id = !back && symbolId(tile);
+            if (id) {
+                var inset = (pixels(style.borderTopWidth) + pixels(style.paddingTop)) * scale;
+                var width = (sideways ? b.h : b.w) - 2 * inset;
+                var height = (sideways ? b.w : b.h) - 2 * inset;
+                picture.use(id, b.x + b.w / 2, b.y + b.h / 2, width, height, angle);
+            }
+            // The latest discard's outline, just inside the face.
+            if (list.contains("mahjong-tile-last")) {
+                var line = pixels(style.outlineWidth) * scale;
+                var offset = -pixels(style.outlineOffset) * scale - line / 2;
+                picture.path(
+                    roundedRect(b.x + offset, b.y + offset, b.w - 2 * offset, b.h - 2 * offset, full.map(function (r) {
+                        return Math.max(0, r - offset);
+                    })),
+                    ' fill="none"',
+                    paint("stroke", cssColor(style.outlineColor)) + ' stroke-width="' + round(line) + '"'
+                );
+            }
+            picture.parts.push("</g>");
+        }
+
+        /* Draw an element and what's in it, in the order the page paints them: children by z-index
+           (mahjong.css stacks the players, toimen's discard rows and shimocha's tiles with it), then
+           source order. ``zoom`` is its parent's, times its own (the dora and status rows'). */
+        function walk(element, style, player, zoom) {
+            if (style.display === "none") return;
+            zoom *= parseFloat(style.zoom) || 1;
+            if (element.classList.contains("mahjong-player")) {
+                player = POSITIONS.filter(function (position) {
+                    return element.classList.contains("mahjong-player-" + position);
+                })[0] || "self";
+            }
+            var angle = PLAYER_ANGLES[player] || 0;
+            if (element.classList.contains("mahjong-tile")) return drawTile(element, style, player, zoom);
+            if (element.localName === "svg") return drawSymbol(element, angle);
+            var wall = element.classList.contains("mahjong-dora-wall");
+            if (wall) {
+                var shadow = cssColor(style.getPropertyValue("--mahjong-tile-shadow"));
+                picture.parts.push('<g filter="' + picture.dropShadow(3 * zoom, 2 * zoom, shadow) + '">');
+            }
+            drawBox(element, style, angle);
+            var layered = false;
+            var children = Array.prototype.map.call(element.childNodes, function (node) {
+                var entry = { node: node, z: 0 };
+                if (node.nodeType === 1) {
+                    entry.style = getComputedStyle(node);
+                    entry.z = parseInt(entry.style.zIndex, 10) || 0;
+                    layered = layered || entry.z !== 0;
+                }
+                return entry;
+            });
+            if (layered) {
+                children.sort(function (a, b) {
+                    return a.z - b.z; // stable: source order within a level
+                });
+            }
+            children.forEach(function (entry) {
+                if (entry.node.nodeType === 3) drawText(entry.node, style, angle);
+                else if (entry.style) walk(entry.node, entry.style, player, zoom);
+            });
+            if (wall) picture.parts.push("</g>");
+        }
+
+        walk(table, getComputedStyle(table), null, 1);
+    }
+
+    /* The tile drawings the picture uses, with their colours written out from the board's. */
+    function pictureSymbols(ids, table) {
+        var style = getComputedStyle(table.querySelector(".mahjong-tile:not(.mahjong-tile-back)") || table);
+        var lookup = function (name) {
+            return style.getPropertyValue(name).trim();
+        };
+        return Object.keys(ids)
+            .map(function (id) {
+                var symbol = document.getElementById(id);
+                if (!symbol) return "";
+                symbolSerializer = symbolSerializer || new XMLSerializer();
+                return resolveVars(symbolSerializer.serializeToString(symbol), lookup);
+            })
+            .join("");
+    }
+
+    /* A stylesheet's rules, read from the page, or fetched when it's from another site (as web
+       fonts' stylesheets are) and the page won't let scripts read it. */
+    function sheetRules(sheet) {
+        try {
+            return Promise.resolve({ rules: sheet.cssRules, base: sheet.href || location.href });
+        } catch (error) {
+            if (!sheet.href || typeof CSSStyleSheet === "undefined" || !CSSStyleSheet.prototype.replaceSync) {
+                return Promise.resolve(null);
+            }
+            if (fetchedRules[sheet.href]) return fetchedRules[sheet.href];
+            return (fetchedRules[sheet.href] = fetch(sheet.href)
+                .then(function (response) {
+                    return response.ok ? response.text() : "";
+                })
+                .then(function (css) {
+                    var copy = new CSSStyleSheet();
+                    copy.replaceSync(css);
+                    return { rules: copy.cssRules, base: sheet.href };
+                })
+                .catch(function () {
+                    return null;
+                }));
+        }
+    }
+
+    /* The page's font faces, from its rules and those they import or nest. */
+    function collectFaces(rules, base, faces) {
+        Array.prototype.forEach.call(rules, function (rule) {
+            if (typeof CSSFontFaceRule !== "undefined" && rule instanceof CSSFontFaceRule) {
+                faces.push({ rule: rule, base: base });
+            } else if (typeof CSSImportRule !== "undefined" && rule instanceof CSSImportRule) {
+                try {
+                    if (rule.styleSheet) collectFaces(rule.styleSheet.cssRules, rule.styleSheet.href || base, faces);
+                } catch (error) {
+                    // An @import from another site, which the page doesn't let scripts read.
+                }
+            } else if (typeof CSSMediaRule !== "undefined" && rule instanceof CSSMediaRule) {
+                if (window.matchMedia(rule.media.mediaText).matches) collectFaces(rule.cssRules, base, faces);
+            } else if (rule.cssRules) {
+                collectFaces(rule.cssRules, base, faces);
+            }
+        });
+    }
+
+    /* The font families, styles and characters the table's text uses. */
+    function fontsUsed(table) {
+        var used = { families: {}, italic: false, normal: false, chars: [] };
+        var elements = [table].concat(Array.prototype.slice.call(table.querySelectorAll("*")));
+        elements.forEach(function (element) {
+            var hasText = Array.prototype.some.call(element.childNodes, function (node) {
+                return node.nodeType === 3 && node.nodeValue.trim();
+            });
+            if (!hasText) return;
+            var style = getComputedStyle(element);
+            style.fontFamily.split(",").forEach(function (family) {
+                used.families[family.trim().replace(/^["']|["']$/g, "").toLowerCase()] = true;
+            });
+            used[style.fontStyle === "normal" ? "normal" : "italic"] = true;
+        });
+        var seen = {};
+        Array.from(table.textContent).forEach(function (char) {
+            var code = char.codePointAt(0);
+            if (!seen[code]) used.chars.push(code);
+            seen[code] = true;
+        });
+        return used;
+    }
+
+    /* Whether a font face's unicode-range covers any of ``chars``. */
+    function coversAny(range, chars) {
+        if (!range) return true;
+        return range.split(",").some(function (part) {
+            var match = /u\+([0-9a-f?]+)(?:-([0-9a-f]+))?/i.exec(part);
+            if (!match) return true;
+            var low = parseInt(match[1].replace(/\?/g, "0"), 16);
+            var high = match[2] ? parseInt(match[2], 16) : parseInt(match[1].replace(/\?/g, "f"), 16);
+            return chars.some(function (code) {
+                return code >= low && code <= high;
+            });
+        });
+    }
+
+    function dataUrl(url) {
+        if (!fontData[url]) {
+            fontData[url] = fetch(url)
+                .then(function (response) {
+                    if (!response.ok) throw new Error(response.status);
+                    return response.blob();
+                })
+                .then(function (blob) {
+                    return new Promise(function (resolve, reject) {
+                        var reader = new FileReader();
+                        reader.onload = function () {
+                            resolve(reader.result);
+                        };
+                        reader.onerror = reject;
+                        reader.readAsDataURL(blob);
+                    });
+                })
+                .catch(function () {
+                    return null;
+                });
+        }
+        return fontData[url];
+    }
+
+    /* The web font faces the table's text uses, their files written in as data: URLs, so the
+       picture's text looks the same wherever it's opened. */
+    function pictureFonts(table) {
+        var used = fontsUsed(table);
+        return Promise.all(Array.prototype.map.call(document.styleSheets, sheetRules)).then(function (sheets) {
+            var faces = [];
+            sheets.forEach(function (sheet) {
+                if (sheet) collectFaces(sheet.rules, sheet.base, faces);
+            });
+            var wanted = faces.filter(function (face) {
+                var style = face.rule.style;
+                var family = style.getPropertyValue("font-family").trim().replace(/^["']|["']$/g, "").toLowerCase();
+                var italic = /italic|oblique/.test(style.getPropertyValue("font-style"));
+                return used.families[family] && used[italic ? "italic" : "normal"] &&
+                    coversAny(style.getPropertyValue("unicode-range"), used.chars);
+            });
+            return Promise.all(
+                wanted.map(function (face) {
+                    var urls = [];
+                    var css = face.rule.cssText.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g, function (whole, quote, url) {
+                        if (/^data:/i.test(url)) return whole;
+                        var absolute = new URL(url, face.base).href;
+                        urls.push(absolute);
+                        return 'url("' + absolute + '")';
+                    });
+                    return Promise.all(urls.map(dataUrl)).then(function (data) {
+                        urls.forEach(function (url, i) {
+                            css = css.split('url("' + url + '")').join(data[i] ? 'url("' + data[i] + '")' : "local(none)");
+                        });
+                        return css;
+                    });
+                })
+            ).then(function (css) {
+                return css.join("\n");
+            });
+        });
+    }
+
+    /* The page's colour behind the table: the nearest ancestor's that isn't transparent. (The table's
+       own, from table_color, is drawn as the page draws it, a rounded square on top.) */
+    function backgroundOf(element) {
+        for (var node = element; node && node.nodeType === 1; node = node.parentElement) {
+            var color = cssColor(getComputedStyle(node).backgroundColor);
+            if (color) return color;
+        }
+        return { hex: "#ffffff", alpha: 1 };
+    }
+
+    /* The board's picture as SVG markup: a promise of {svg, width, height} (CSS px). The fonts load
+       while it's drawn, and the off-screen copy leaves the page as soon as it's drawn. */
+    function boardPicture(table) {
+        var layout = boardLayout(table);
+        var fonts = pictureFonts(layout.table);
+        var drawn = document.fonts.ready.then(function () {
+            var drawing = new Picture();
+            drawBoard(layout.table, drawing);
+            return {
+                drawing: drawing,
+                size: layout.table.getBoundingClientRect(),
+                symbols: pictureSymbols(drawing.symbols, layout.table),
+            };
+        });
+        var done = function () {
+            layout.host.remove();
+        };
+        drawn.then(done, done);
+        return Promise.all([drawn, fonts]).then(function (results) {
+            var drawing = results[0].drawing;
+            var width = Math.ceil(results[0].size.width) + 2 * PICTURE_MARGIN;
+            var height = Math.ceil(results[0].size.height) + 2 * PICTURE_MARGIN;
+            var defs = Object.keys(drawing.defs).map(function (key) {
+                return drawing.defs[key].markup;
+            });
+            var svg =
+                '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + width +
+                '" height="' + height + '" viewBox="0 0 ' + width + " " + height + '">' +
+                "<defs>" + (results[1] ? "<style>" + escapeHtml(results[1]) + "</style>" : "") + results[0].symbols +
+                defs.join("") + "</defs>" +
+                '<rect width="' + width + '" height="' + height + '"' + paint("fill", backgroundOf(table.parentElement)) + "/>" +
+                drawing.parts.join("") + "</svg>";
+            return { svg: svg, width: width, height: height };
+        });
+    }
+
+    /* An SVG (``width`` x ``height`` CSS px) drawn to a PNG PICTURE_WIDTH pixels wide. */
+    function rasterize(svg, width, height) {
+        var scale = PICTURE_WIDTH / width;
+        return new Promise(function (resolve, reject) {
+            var image = new Image();
+            image.onload = function () {
+                var draw = function () {
+                    try {
+                        var canvas = document.createElement("canvas");
+                        canvas.width = PICTURE_WIDTH;
+                        canvas.height = Math.round(height * scale);
+                        canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+                        canvas.toBlob(function (blob) {
+                            if (blob) resolve(blob);
+                            else reject(new Error("The canvas made no PNG"));
+                        }, "image/png");
+                    } catch (error) {
+                        reject(error);
+                    }
+                };
+                // WebKit may draw an SVG before its fonts are ready: wait for the decode.
+                if (image.decode) image.decode().then(draw, draw);
+                else draw();
+            };
+            image.onerror = function () {
+                reject(new Error("The board's picture didn't load"));
+            };
+            image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        });
+    }
+
+    /* The viewer: wires a figure's controls to its steps. */
     function Viewer(figure) {
         this.figure = figure;
         this.data = expandSteps(JSON.parse(figure.querySelector("script.mahjong-paifu-data").textContent));
         this.board = new Board(this.data);
-        if (this.data.theme === "auto") {
-            // Asks the stylesheet which scheme it shows, so any way a site switches to dark (an
-            // attribute, a class, its own CSS) is followed. Empty, and display: contents or none.
-            this.schemeProbe = document.createElement("span");
-            this.schemeProbe.className = "mahjong-tile-light";
-            figure.appendChild(this.schemeProbe);
-            this.board.scheme = this.currentScheme();
-            watchScheme();
-        }
         this.round = this.data.round || 0; // the round option's, or East 1
         this.step = 0;
         this.pov = this.data.pov;
@@ -729,8 +1663,12 @@
         this.speedButton = figure.querySelector('[data-paifu="speed"]');
         this.backButtons = figure.querySelectorAll('[data-paifu="prev"], [data-paifu="prev-draw"]');
         this.forwardButtons = figure.querySelectorAll('[data-paifu="next"], [data-paifu="next-draw"]');
-        this.linkButton = figure.querySelector('[data-paifu="link"]');
-        this.copiedTimer = null;
+        this.share = figure.querySelector(".mahjong-paifu-share");
+        this.shareButton = figure.querySelector('[data-paifu="share"]');
+        this.shareMenu = figure.querySelector(".mahjong-paifu-share-menu");
+        this.shareLabel = this.shareButton.title; // shown again after an item's message
+        this.outsideClick = null; // set in bind
+        this.doneTimer = null;
         this.speed = 1;
         this.playing = false;
         this.timer = null;
@@ -846,7 +1784,7 @@
     };
 
     Viewer.prototype.setPov = function (seat) {
-        if (seat === this.pov || !(seat >= 0 && seat < 4)) return;
+        if (seat === this.pov || !(seat >= 0 && seat < playerCount(this.data))) return;
         this.pov = seat;
         this.render();
     };
@@ -876,38 +1814,83 @@
         this.go(round, moment.step ? moment.step - 1 : 0);
     };
 
+    /* Open (or with ``open`` false, close) the share menu; opening it focuses its first item. */
+    /* Open or close the share menu. While it's open, a click anywhere else closes it. */
+    Viewer.prototype.toggleShare = function (open) {
+        if (open === undefined) open = this.shareMenu.hidden;
+        this.shareMenu.hidden = !open;
+        this.shareButton.setAttribute("aria-expanded", String(open));
+        document[open ? "addEventListener" : "removeEventListener"]("click", this.outsideClick);
+        if (open) this.shareMenu.querySelector('[role="menuitem"]').focus();
+    };
+
+    /* Close the share menu after an item, back on its button, and say how it went: the button
+       shows ``label`` for a moment, and its check if ``done``. */
+    Viewer.prototype.shared = function (label, done) {
+        var button = this.shareButton;
+        var shareLabel = this.shareLabel;
+        var name = function (text) {
+            button.title = text;
+            button.setAttribute("aria-label", text);
+        };
+        button.classList.toggle("is-done", Boolean(done));
+        name(label);
+        clearTimeout(this.doneTimer);
+        this.doneTimer = setTimeout(function () {
+            button.classList.remove("is-done");
+            name(shareLabel);
+        }, 1500);
+    };
+
+    Viewer.prototype.closeShare = function () {
+        this.toggleShare(false);
+        this.shareButton.focus();
+    };
+
     /* Put a link to the step shown in the address bar, and on the clipboard where the browser
-       allows it, showing a check for a moment. */
+       allows it. */
     Viewer.prototype.copyLink = function () {
         var self = this;
         var hash = "#" + this.figure.id + "/" + roundName(this.data.rounds[this.round]) + "/" + (this.step + 1);
         var url = location.href.split("#")[0] + hash;
+        this.closeShare();
         // Replacing the address doesn't fire hashchange, so the page stays where it is.
         history.replaceState(history.state, "", url);
-        function done(copied) {
-            var label = copied ? "Link copied" : "Link in the address bar";
-            self.linkButton.classList.add("is-copied");
-            self.linkButton.title = label;
-            self.linkButton.setAttribute("aria-label", label);
-            clearTimeout(self.copiedTimer);
-            self.copiedTimer = setTimeout(function () {
-                self.linkButton.classList.remove("is-copied");
-                self.linkButton.title = "Copy a link to this step";
-                self.linkButton.setAttribute("aria-label", "Copy a link to this step");
-            }, 1500);
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(url).then(
-                function () {
-                    done(true);
+        copyText(url).then(function (copied) {
+            self.shared(copied ? "Link copied" : "Link in the address bar", true);
+        });
+    };
+
+    /* Put the POV's hand at the step shown on the clipboard, as a figure's source. */
+    Viewer.prototype.copyNotation = function () {
+        var self = this;
+        this.closeShare();
+        copyText(handNotation(this.data, this.round, this.step, this.pov)).then(function (copied) {
+            self.shared(copied ? "Hand copied" : "Couldn't copy the hand", copied);
+        });
+    };
+
+    /* Save a picture of the board at the step shown, as a PNG or (``type`` "svg") an SVG, named for
+       the viewer, round and step. */
+    Viewer.prototype.savePicture = function (type) {
+        var self = this;
+        var name = this.figure.id + "-" + roundName(this.data.rounds[this.round]) + "-" + (this.step + 1) + "." + type;
+        this.closeShare();
+        boardPicture(this.figure.querySelector(".mahjong-table"))
+            .then(function (picture) {
+                if (type === "svg") return new Blob([picture.svg], { type: "image/svg+xml" });
+                return rasterize(picture.svg, picture.width, picture.height);
+            })
+            .then(
+                function (blob) {
+                    download(blob, name);
+                    self.shared("Picture saved", true);
                 },
-                function () {
-                    done(false);
+                function (error) {
+                    console.error("pymdownx-mahjong: couldn't save the board's picture", error);
+                    self.shared("Couldn't save the picture", false);
                 }
             );
-        } else {
-            done(false);
-        }
     };
 
     Viewer.prototype.toggleLegend = function () {
@@ -960,13 +1943,57 @@
             legend: function () {
                 self.toggleLegend();
             },
+            share: function () {
+                self.toggleShare();
+            },
             link: function () {
                 self.copyLink();
+            },
+            png: function () {
+                self.savePicture("png");
+            },
+            svg: function () {
+                self.savePicture("svg");
+            },
+            notation: function () {
+                self.copyNotation();
             },
         };
         this.figure.querySelectorAll("[data-paifu]").forEach(function (button) {
             button.addEventListener("click", actions[button.getAttribute("data-paifu")]);
         });
+        // The share menu: arrows move between its items, Escape (or Tab away) closes it, and none
+        // of its keys reach the viewer's shortcuts.
+        this.share.addEventListener("keydown", function (event) {
+            if (self.shareMenu.hidden) return;
+            var items = Array.prototype.slice.call(self.shareMenu.querySelectorAll('[role="menuitem"]'));
+            var at = items.indexOf(document.activeElement);
+            var to = {
+                ArrowDown: at + 1,
+                ArrowUp: at < 0 ? items.length - 1 : at - 1,
+                Home: 0,
+                End: items.length - 1,
+            }[event.key];
+            if (event.key === "Escape") {
+                self.closeShare();
+            } else if (event.key === "Tab") {
+                self.toggleShare(false);
+                return;
+            } else if (to !== undefined) {
+                items[(to + items.length) % items.length].focus();
+            } else if (event.key !== "Enter" && event.key !== " ") {
+                return;
+            } else {
+                event.stopPropagation();
+                return; // the focused item's own click
+            }
+            event.preventDefault();
+            event.stopPropagation();
+        });
+        // A click anywhere else closes it (toggleShare listens for one while it's open).
+        this.outsideClick = function (event) {
+            if (!self.figure.isConnected || !self.share.contains(event.target)) self.toggleShare(false);
+        };
         this.roundSelect.addEventListener("change", function () {
             self.go(Number(self.roundSelect.value), 0);
         });
@@ -988,9 +2015,10 @@
             var seat = event.target.closest(".mahjong-table .mahjong-seat");
             var player = seat && seat.closest(".mahjong-player");
             if (!player) return;
-            for (var offset = 0; offset < POSITIONS.length; offset++) {
-                if (player.classList.contains("mahjong-player-" + POSITIONS[offset])) {
-                    return self.setPov((self.pov + offset) % 4);
+            var positions = positionsOf(self.data);
+            for (var offset = 0; offset < positions.length; offset++) {
+                if (player.classList.contains("mahjong-player-" + positions[offset])) {
+                    return self.setPov((self.pov + offset) % positions.length);
                 }
             }
         });
@@ -1034,7 +2062,7 @@
             var mark = event.target.closest("[data-step]");
             if (mark) return self.go(self.round, Number(mark.getAttribute("data-step")));
             var box = self.lanes.getBoundingClientRect();
-            var inset = parseFloat(getComputedStyle(self.lanes).getPropertyValue("--mahjong-paifu-inset")) || 0;
+            var inset = pixels(getComputedStyle(self.lanes).getPropertyValue("--mahjong-paifu-inset"));
             var at = (event.clientX - box.left - inset) / Math.max(1, box.width - 2 * inset);
             self.go(self.round, Math.round(Math.max(0, Math.min(1, at)) * (self.steps() - 1)));
         });
@@ -1076,7 +2104,7 @@
                 self.changeSpeed(-1, false);
             },
         };
-        // 1-4: the seats, in the log's order.
+        // 1-4: the seats, in the log's order (1-3 with 3 players).
         [1, 2, 3, 4].forEach(function (number) {
             keys[number] = function () {
                 self.setPov(number - 1);
@@ -1104,19 +2132,6 @@
                 keys[event.key]();
             }
         });
-    };
-
-    /* The color scheme the page's CSS shows: dark when it hides light tile artwork. */
-    Viewer.prototype.currentScheme = function () {
-        return getComputedStyle(this.schemeProbe).display === "none" ? "dark" : "light";
-    };
-
-    /* Redraw the table in the scheme the page now shows, if it changed. */
-    Viewer.prototype.updateScheme = function () {
-        var scheme = this.currentScheme();
-        if (scheme === this.board.scheme) return;
-        this.board.scheme = scheme;
-        this.renderTable(this.data.rounds[this.round].s[this.step]);
     };
 
     Viewer.prototype.render = function () {
@@ -1159,7 +2174,24 @@
         var table = this.figure.querySelector(".mahjong-table");
         var fresh = template.content.firstElementChild;
         table.className = fresh.className;
-        table.replaceChildren.apply(table, Array.prototype.slice.call(fresh.childNodes));
+        // Most steps change one player: swap only the parts (the dora row, each player) whose markup
+        // changed, so the browser styles and lays out just those again.
+        var parts = Array.prototype.slice.call(fresh.children);
+        var current = table.children;
+        var same =
+            current.length === parts.length &&
+            table.childNodes.length === current.length &&
+            fresh.childNodes.length === parts.length;
+        parts.forEach(function (part) {
+            part.mahjongMarkup = part.outerHTML;
+        });
+        if (same) {
+            for (var i = 0; i < parts.length; i++) {
+                if (current[i].mahjongMarkup !== parts[i].mahjongMarkup) table.replaceChild(parts[i], current[i]);
+            }
+        } else {
+            table.replaceChildren.apply(table, Array.prototype.slice.call(fresh.childNodes));
+        }
         this.highlightLast(step);
         // Arriving at a riichi win's end turns the ura dora up, one slot after another from the
         // right; redrawing the same step (a new POV, hands shown) leaves them in place.
@@ -1208,36 +2240,15 @@
 
     /* Mark the latest discard, which the next step may call or win on. */
     Viewer.prototype.highlightLast = function (step) {
+        // A player kept from the step before may still have its outline.
+        var marked = this.figure.querySelectorAll(".mahjong-table .mahjong-tile-last");
+        for (var i = 0; i < marked.length; i++) marked[i].classList.remove("mahjong-tile-last");
         if (!step.l) return;
-        var position = POSITIONS[(step.l[0] - this.pov + 4) % 4];
+        var positions = positionsOf(this.data);
+        var position = positions[(step.l[0] - this.pov + positions.length) % positions.length];
         var tiles = this.figure.querySelectorAll(".mahjong-player-" + position + " .mahjong-discards .mahjong-tile");
         if (tiles[step.l[1]]) tiles[step.l[1]].classList.add("mahjong-tile-last");
     };
-
-    /* Redraw the auto-theme viewers when the page changes color scheme. Sites switch it with an
-       attribute or class on <html> or <body> (Material: data-md-color-scheme on <body>), or with a
-       media query on the system's setting, so watch both; each viewer asks its CSS what it now
-       shows. Observers run before the next paint, so the tiles never show blank. Called as each
-       viewer starts, so it also follows a <body> that instant navigation replaced. */
-    var schemeObserver = null;
-
-    function updateSchemes() {
-        document.querySelectorAll("figure.mahjong-paifu").forEach(function (figure) {
-            var viewer = figure.mahjongViewer;
-            if (viewer && viewer.schemeProbe) viewer.updateScheme();
-        });
-    }
-
-    function watchScheme() {
-        if (typeof MutationObserver !== "function") return;
-        if (!schemeObserver) {
-            schemeObserver = new MutationObserver(updateSchemes);
-            var media = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
-            if (media && media.addEventListener) media.addEventListener("change", updateSchemes);
-        }
-        schemeObserver.observe(document.documentElement, { attributes: true });
-        schemeObserver.observe(document.body, { attributes: true });
-    }
 
     function start(figure) {
         figure.setAttribute("data-ready", "");
@@ -1300,6 +2311,9 @@
             noteStop: noteStop,
             timelineMarkup: timelineMarkup,
             renderStep: renderStep,
+            handNotation: handNotation,
+            resolveVars: resolveVars,
+            roundedRect: roundedRect,
         };
     }
 

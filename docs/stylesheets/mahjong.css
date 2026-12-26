@@ -8,9 +8,14 @@
     --mahjong-caption-color: #000;
     --mahjong-delta-negative: #b91c1c;
     --mahjong-delta-positive: #15803d;
-    --mahjong-error-bg: #fee2e2;
-    --mahjong-error-border: #ef4444;
+    --mahjong-error-bg: #fef2f2;
+    --mahjong-error-title: #991b1b;
+    --mahjong-error-icon: #dc2626;
+    --mahjong-error-border: #fecaca;
     --mahjong-error-color: #991b1b;
+    --mahjong-error-accent: #dc2626;
+    --mahjong-error-mark: #fde2e2;
+    --mahjong-error-code: rgb(0 0 0 / 5%);
     --mahjong-paifu-call: #2563eb;
     --mahjong-paifu-deal-in: #dc2626;
     --mahjong-paifu-kan: #9333ea;
@@ -51,9 +56,15 @@
     --mahjong-caption-color: #fff;
     --mahjong-delta-negative: #f87171;
     --mahjong-delta-positive: #4ade80;
-    --mahjong-error-bg: #450a0a;
-    --mahjong-error-border: #dc2626;
-    --mahjong-error-color: #fca5a5;
+    /* A solid red title bar (the light theme's red) with white text. */
+    --mahjong-error-bg: #dc2626;
+    --mahjong-error-title: #fff;
+    --mahjong-error-icon: #fff;
+    --mahjong-error-border: #742328;
+    --mahjong-error-color: #ec8888;
+    --mahjong-error-accent: #e66363;
+    --mahjong-error-mark: #572228;
+    --mahjong-error-code: rgb(255 255 255 / 7%);
     --mahjong-paifu-call: #60a5fa;
     --mahjong-paifu-deal-in: #f87171;
     --mahjong-paifu-kan: #c084fc;
@@ -80,27 +91,6 @@
     --mahjong-tile-shadow: rgba(0, 0, 0, 0.55);
 }
 
-/* Theme-specific tile visibility for auto-switching */
-.mahjong-tile-light {
-    display: contents;
-}
-
-.mahjong-tile-dark {
-    display: none;
-}
-
-[data-md-color-scheme="slate"] .mahjong-tile-light,
-[data-theme="dark"] .mahjong-tile-light,
-.dark .mahjong-tile-light {
-    display: none;
-}
-
-[data-md-color-scheme="slate"] .mahjong-tile-dark,
-[data-theme="dark"] .mahjong-tile-dark,
-.dark .mahjong-tile-dark {
-    display: contents;
-}
-
 /* Tile colors: light tiles follow the page's scheme, and a theme: light or theme: dark figure
    keeps its own tiles' colors whatever the scheme, for contrast with their artwork. The dark
    rule comes second, so it wins where a scheme selector matches the root element too. */
@@ -112,6 +102,38 @@
     --mahjong-tile-border: #cfcfcf;
     --mahjong-tile-side: #d0ccc8;
     --mahjong-wall-edge: #b4b0ac;
+    /* The adaptive art's inks (tiles: vintage, one_pin: turtle): one drawing for both themes, its
+       light colours here (also each drawing's fallbacks) and its dark ones below. */
+    --mahjong-ink-navy: #04002b;
+    --mahjong-ink-numeral: #04002b;
+    --mahjong-ink-wind: #04002b;
+    --mahjong-ink-green: #001f03;
+    --mahjong-ink-hatsu: #001f03;
+    --mahjong-ink-chun: #800000;
+    --mahjong-ink-maroon: #800000;
+    --mahjong-ink-red: #b80000;
+    --mahjong-ink-brown: #301604;
+    --mahjong-ink-rosette: #26262a;
+    --mahjong-ink-turtle: #962c35;
+    --mahjong-ink-turtle-line: #efc5c1;
+    --mahjong-ink-tiger-ring: #0f1c13;
+    --mahjong-ink-tiger-line: #0b1a4a;
+    --mahjong-ink-tiger-mouth: #b3243a;
+    /* The default art's inks, one per light/dark pair (named for both) but the pins' rims and the
+       7z, and which of the two drawings shows on the tiles that keep both. */
+    --mahjong-default-000-fff: #000;
+    --mahjong-default-000037-fff: #000037;
+    --mahjong-default-004900-006300: #004900;
+    --mahjong-default-004900-fff: #004900;
+    --mahjong-default-142896-fff: #142896;
+    --mahjong-default-19328c-fff: #19328c;
+    --mahjong-default-b93c3c-f0a023: #b93c3c;
+    --mahjong-default-d71e1e-b93c3c: #d71e1e;
+    --mahjong-default-fff-000: #fff;
+    --mahjong-default-rim: #000;
+    --mahjong-default-chun: #b93c3c;
+    --mahjong-default-light-only: inline;
+    --mahjong-default-dark-only: none;
 }
 
 [data-md-color-scheme="slate"],
@@ -122,6 +144,383 @@
     --mahjong-tile-border: var(--mahjong-tile-side);
     --mahjong-tile-side: #2d2d2d;
     --mahjong-wall-edge: #161616;
+    --mahjong-ink-navy: #ffffff;
+    --mahjong-ink-numeral: #ffffff;
+    --mahjong-ink-wind: #ffffff;
+    --mahjong-ink-green: #ffffff;
+    --mahjong-ink-hatsu: #4caf50;
+    --mahjong-ink-chun: #f0a023;
+    --mahjong-ink-maroon: #f0a023;
+    --mahjong-ink-red: #e0544e;
+    --mahjong-ink-brown: #ffffff;
+    --mahjong-ink-rosette: #ffffff;
+    --mahjong-ink-turtle: #f0a023;
+    /* Unset, so the turtle's shell lines take the tile's own colour where they're drawn: gaps on
+       any dark tile, like the pins' cut-outs. */
+    --mahjong-ink-turtle-line: initial;
+    --mahjong-ink-tiger-ring: #ffffff;
+    --mahjong-ink-tiger-line: #ffffff;
+    --mahjong-ink-tiger-mouth: #e0544e;
+    --mahjong-default-000-fff: #fff;
+    --mahjong-default-000037-fff: #fff;
+    --mahjong-default-004900-006300: #006300;
+    --mahjong-default-004900-fff: #fff;
+    --mahjong-default-142896-fff: #fff;
+    --mahjong-default-19328c-fff: #fff;
+    --mahjong-default-b93c3c-f0a023: #f0a023;
+    --mahjong-default-d71e1e-b93c3c: #b93c3c;
+    --mahjong-default-fff-000: #000;
+    --mahjong-default-rim: #fff;
+    --mahjong-default-chun: #b93c3c;
+    --mahjong-default-light-only: none;
+    --mahjong-default-dark-only: inline;
+}
+
+/* NOTE Dark themes (dark_theme: lacquer, ...): other colours for the dark tiles, on a figure whose
+   tiles are dark (never on a theme: light one). A theme: dark figure's tiles have the dark theme's
+   class themselves, so they're set again. The back is only set on the figure, as tile_back_color
+   is, so that one wins. */
+/* Gold ink on black, a red back. */
+[data-md-color-scheme="slate"] .mahjong-dark-lacquer,
+[data-theme="dark"] .mahjong-dark-lacquer,
+.dark .mahjong-dark-lacquer,
+.mahjong-theme-dark.mahjong-dark-lacquer,
+.mahjong-dark-lacquer .mahjong-theme-dark {
+    --mahjong-tile-bg: #100e0d;
+    --mahjong-tile-border: #6b5326;
+    --mahjong-tile-side: #3d2e1a;
+    --mahjong-wall-edge: #1f170d;
+    --mahjong-ink-navy: #e3bd6b;
+    --mahjong-ink-numeral: #e3bd6b;
+    --mahjong-ink-wind: #e3bd6b;
+    --mahjong-ink-green: #e3bd6b;
+    --mahjong-ink-hatsu: #6cbc84;
+    --mahjong-ink-chun: #ee6152;
+    --mahjong-ink-maroon: #e2705a;
+    --mahjong-ink-red: #ee6152;
+    --mahjong-ink-brown: #e3bd6b;
+    --mahjong-ink-rosette: #e3bd6b;
+    --mahjong-ink-turtle: #e2705a;
+    --mahjong-ink-tiger-ring: #e3bd6b;
+    --mahjong-ink-tiger-line: #e3bd6b;
+    --mahjong-ink-tiger-mouth: #ee6152;
+    --mahjong-default-000-fff: #e3bd6b;
+    --mahjong-default-000037-fff: #e3bd6b;
+    --mahjong-default-004900-006300: #6cbc84;
+    --mahjong-default-004900-fff: #e3bd6b;
+    --mahjong-default-142896-fff: #e3bd6b;
+    --mahjong-default-19328c-fff: #e3bd6b;
+    --mahjong-default-b93c3c-f0a023: #e2705a;
+    --mahjong-default-d71e1e-b93c3c: #ee6152;
+    --mahjong-default-fff-000: var(--mahjong-tile-bg);
+    --mahjong-default-rim: #e3bd6b;
+    --mahjong-default-chun: #ee6152;
+}
+
+[data-md-color-scheme="slate"] .mahjong-dark-lacquer,
+[data-theme="dark"] .mahjong-dark-lacquer,
+.dark .mahjong-dark-lacquer,
+.mahjong-theme-dark.mahjong-dark-lacquer {
+    --mahjong-tile-back: #a32a26;
+}
+
+/* Navy with a silver edge, a blue back. */
+[data-md-color-scheme="slate"] .mahjong-dark-midnight,
+[data-theme="dark"] .mahjong-dark-midnight,
+.dark .mahjong-dark-midnight,
+.mahjong-theme-dark.mahjong-dark-midnight,
+.mahjong-dark-midnight .mahjong-theme-dark {
+    --mahjong-tile-bg: #121a2e;
+    --mahjong-tile-border: var(--mahjong-tile-side);
+    --mahjong-tile-side: #8e99ab;
+    --mahjong-wall-edge: #5d677a;
+    --mahjong-ink-navy: #dfe6f0;
+    --mahjong-ink-numeral: #dfe6f0;
+    --mahjong-ink-wind: #dfe6f0;
+    --mahjong-ink-green: #dfe6f0;
+    --mahjong-ink-hatsu: #6fcb9d;
+    --mahjong-ink-chun: #f4766f;
+    --mahjong-ink-maroon: #8fb4ea;
+    --mahjong-ink-red: #f4766f;
+    --mahjong-ink-brown: #dfe6f0;
+    --mahjong-ink-rosette: #dfe6f0;
+    --mahjong-ink-turtle: #8fb4ea;
+    --mahjong-ink-tiger-ring: #dfe6f0;
+    --mahjong-ink-tiger-line: #dfe6f0;
+    --mahjong-ink-tiger-mouth: #f4766f;
+    --mahjong-default-000-fff: #dfe6f0;
+    --mahjong-default-000037-fff: #dfe6f0;
+    --mahjong-default-004900-006300: #6fcb9d;
+    --mahjong-default-004900-fff: #dfe6f0;
+    --mahjong-default-142896-fff: #dfe6f0;
+    --mahjong-default-19328c-fff: #dfe6f0;
+    --mahjong-default-b93c3c-f0a023: #8fb4ea;
+    --mahjong-default-d71e1e-b93c3c: #f4766f;
+    --mahjong-default-fff-000: var(--mahjong-tile-bg);
+    --mahjong-default-rim: #dfe6f0;
+    --mahjong-default-chun: #f4766f;
+}
+
+[data-md-color-scheme="slate"] .mahjong-dark-midnight,
+[data-theme="dark"] .mahjong-dark-midnight,
+.dark .mahjong-dark-midnight,
+.mahjong-theme-dark.mahjong-dark-midnight {
+    --mahjong-tile-back: #4565a3;
+}
+
+/* Black with violet inks and back. */
+[data-md-color-scheme="slate"] .mahjong-dark-obsidian,
+[data-theme="dark"] .mahjong-dark-obsidian,
+.dark .mahjong-dark-obsidian,
+.mahjong-theme-dark.mahjong-dark-obsidian,
+.mahjong-dark-obsidian .mahjong-theme-dark {
+    --mahjong-tile-bg: #0f0f14;
+    --mahjong-tile-border: var(--mahjong-tile-side);
+    --mahjong-tile-side: #4b4a60;
+    --mahjong-wall-edge: #25242f;
+    --mahjong-ink-navy: #b9b4e6;
+    --mahjong-ink-numeral: #eceaf4;
+    --mahjong-ink-wind: #eceaf4;
+    --mahjong-ink-green: #b9b4e6;
+    --mahjong-ink-hatsu: #74d3a5;
+    --mahjong-ink-chun: #ff6b78;
+    --mahjong-ink-maroon: #c9a7e8;
+    --mahjong-ink-red: #ff6b78;
+    --mahjong-ink-brown: #eceaf4;
+    --mahjong-ink-rosette: #eceaf4;
+    --mahjong-ink-turtle: #c9a7e8;
+    --mahjong-ink-tiger-ring: #b9b4e6;
+    --mahjong-ink-tiger-line: #eceaf4;
+    --mahjong-ink-tiger-mouth: #ff6b78;
+    --mahjong-default-000-fff: #eceaf4;
+    --mahjong-default-000037-fff: #b9b4e6;
+    --mahjong-default-004900-006300: #74d3a5;
+    --mahjong-default-004900-fff: #b9b4e6;
+    --mahjong-default-142896-fff: #eceaf4;
+    --mahjong-default-19328c-fff: #eceaf4;
+    --mahjong-default-b93c3c-f0a023: #c9a7e8;
+    --mahjong-default-d71e1e-b93c3c: #ff6b78;
+    --mahjong-default-fff-000: var(--mahjong-tile-bg);
+    --mahjong-default-rim: #b9b4e6;
+    --mahjong-default-chun: #ff6b78;
+}
+
+[data-md-color-scheme="slate"] .mahjong-dark-obsidian,
+[data-theme="dark"] .mahjong-dark-obsidian,
+.dark .mahjong-dark-obsidian,
+.mahjong-theme-dark.mahjong-dark-obsidian {
+    --mahjong-tile-back: #6d6a8c;
+}
+
+/* Dark steel with a bright edge and back. */
+[data-md-color-scheme="slate"] .mahjong-dark-gunmetal,
+[data-theme="dark"] .mahjong-dark-gunmetal,
+.dark .mahjong-dark-gunmetal,
+.mahjong-theme-dark.mahjong-dark-gunmetal,
+.mahjong-dark-gunmetal .mahjong-theme-dark {
+    --mahjong-tile-bg: #23272b;
+    --mahjong-tile-border: var(--mahjong-tile-side);
+    --mahjong-tile-side: #7d868e;
+    --mahjong-wall-edge: #4d545a;
+    --mahjong-ink-navy: #a9c3d6;
+    --mahjong-ink-numeral: #eef1f3;
+    --mahjong-ink-wind: #eef1f3;
+    --mahjong-ink-green: #a9c3d6;
+    --mahjong-ink-hatsu: #6cc98c;
+    --mahjong-ink-chun: #f5675d;
+    --mahjong-ink-maroon: #f0b350;
+    --mahjong-ink-red: #f5675d;
+    --mahjong-ink-brown: #eef1f3;
+    --mahjong-ink-rosette: #eef1f3;
+    --mahjong-ink-turtle: #f0b350;
+    --mahjong-ink-tiger-ring: #a9c3d6;
+    --mahjong-ink-tiger-line: #eef1f3;
+    --mahjong-ink-tiger-mouth: #f5675d;
+    --mahjong-default-000-fff: #eef1f3;
+    --mahjong-default-000037-fff: #a9c3d6;
+    --mahjong-default-004900-006300: #6cc98c;
+    --mahjong-default-004900-fff: #a9c3d6;
+    --mahjong-default-142896-fff: #eef1f3;
+    --mahjong-default-19328c-fff: #eef1f3;
+    --mahjong-default-b93c3c-f0a023: #f0b350;
+    --mahjong-default-d71e1e-b93c3c: #f5675d;
+    --mahjong-default-fff-000: var(--mahjong-tile-bg);
+    --mahjong-default-rim: #a9c3d6;
+    --mahjong-default-chun: #f5675d;
+}
+
+[data-md-color-scheme="slate"] .mahjong-dark-gunmetal,
+[data-theme="dark"] .mahjong-dark-gunmetal,
+.dark .mahjong-dark-gunmetal,
+.mahjong-theme-dark.mahjong-dark-gunmetal {
+    --mahjong-tile-back: #9aa5ae;
+}
+
+/* NOTE Light themes (light_theme: antique, ...): the same for the light tiles, on a figure whose tiles
+   are light: one following a light page, or a theme: light one (never on a theme: dark one). The
+   selectors outweigh those of a site's own light theme (see the docs), which takes the default's place. */
+/* Aged ivory with a bamboo back. */
+.mahjong-light-antique:not([data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *),
+.mahjong-hand.mahjong-theme-light.mahjong-light-antique,
+.mahjong-light-antique .mahjong-tile.mahjong-theme-light {
+    --mahjong-tile-bg: #f1e5c8;
+    --mahjong-tile-border: var(--mahjong-tile-side);
+    --mahjong-tile-side: #c4ab7c;
+    --mahjong-wall-edge: #98835b;
+    --mahjong-ink-navy: #2b3a5c;
+    --mahjong-ink-numeral: #22190e;
+    --mahjong-ink-wind: #2b3a5c;
+    --mahjong-ink-green: #38521f;
+    --mahjong-ink-hatsu: #38521f;
+    --mahjong-ink-chun: #b81614;
+    --mahjong-ink-maroon: #873a16;
+    --mahjong-ink-red: #b81614;
+    --mahjong-ink-brown: #22190e;
+    --mahjong-ink-rosette: #22190e;
+    --mahjong-ink-turtle: #873a16;
+    --mahjong-ink-turtle-line: var(--mahjong-tile-bg);
+    --mahjong-ink-tiger-ring: #38521f;
+    --mahjong-ink-tiger-line: #22190e;
+    --mahjong-ink-tiger-mouth: #b81614;
+    --mahjong-default-000-fff: #22190e;
+    --mahjong-default-000037-fff: #2b3a5c;
+    --mahjong-default-004900-006300: #38521f;
+    --mahjong-default-004900-fff: #38521f;
+    --mahjong-default-142896-fff: #2b3a5c;
+    --mahjong-default-19328c-fff: #2b3a5c;
+    --mahjong-default-b93c3c-f0a023: #873a16;
+    --mahjong-default-d71e1e-b93c3c: #b81614;
+    --mahjong-default-fff-000: var(--mahjong-tile-bg);
+    --mahjong-default-rim: #2b3a5c;
+    --mahjong-default-chun: #b81614;
+}
+
+.mahjong-light-antique:not([data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *),
+.mahjong-hand.mahjong-theme-light.mahjong-light-antique {
+    --mahjong-tile-back: #b98a42;
+}
+
+/* Cool pearl with a navy back. */
+.mahjong-light-moonstone:not([data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *),
+.mahjong-hand.mahjong-theme-light.mahjong-light-moonstone,
+.mahjong-light-moonstone .mahjong-tile.mahjong-theme-light {
+    --mahjong-tile-bg: #eef1f7;
+    --mahjong-tile-border: var(--mahjong-tile-side);
+    --mahjong-tile-side: #b3bdd0;
+    --mahjong-wall-edge: #8b96aa;
+    --mahjong-ink-navy: #2a3f86;
+    --mahjong-ink-numeral: #141a28;
+    --mahjong-ink-wind: #2a3f86;
+    --mahjong-ink-green: #1d5646;
+    --mahjong-ink-hatsu: #1d5646;
+    --mahjong-ink-chun: #c2141e;
+    --mahjong-ink-maroon: #85402c;
+    --mahjong-ink-red: #c2141e;
+    --mahjong-ink-brown: #141a28;
+    --mahjong-ink-rosette: #141a28;
+    --mahjong-ink-turtle: #85402c;
+    --mahjong-ink-turtle-line: var(--mahjong-tile-bg);
+    --mahjong-ink-tiger-ring: #1d5646;
+    --mahjong-ink-tiger-line: #141a28;
+    --mahjong-ink-tiger-mouth: #c2141e;
+    --mahjong-default-000-fff: #141a28;
+    --mahjong-default-000037-fff: #2a3f86;
+    --mahjong-default-004900-006300: #1d5646;
+    --mahjong-default-004900-fff: #1d5646;
+    --mahjong-default-142896-fff: #2a3f86;
+    --mahjong-default-19328c-fff: #2a3f86;
+    --mahjong-default-b93c3c-f0a023: #85402c;
+    --mahjong-default-d71e1e-b93c3c: #c2141e;
+    --mahjong-default-fff-000: var(--mahjong-tile-bg);
+    --mahjong-default-rim: #2a3f86;
+    --mahjong-default-chun: #c2141e;
+}
+
+.mahjong-light-moonstone:not([data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *),
+.mahjong-hand.mahjong-theme-light.mahjong-light-moonstone {
+    --mahjong-tile-back: #2f416e;
+}
+
+/* Greige with a forest-green back. */
+.mahjong-light-limestone:not([data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *),
+.mahjong-hand.mahjong-theme-light.mahjong-light-limestone,
+.mahjong-light-limestone .mahjong-tile.mahjong-theme-light {
+    --mahjong-tile-bg: #e9e6dd;
+    --mahjong-tile-border: var(--mahjong-tile-side);
+    --mahjong-tile-side: #b3ae9f;
+    --mahjong-wall-edge: #8c8778;
+    --mahjong-ink-navy: #28426b;
+    --mahjong-ink-numeral: #1b1a16;
+    --mahjong-ink-wind: #28426b;
+    --mahjong-ink-green: #25543a;
+    --mahjong-ink-hatsu: #25543a;
+    --mahjong-ink-chun: #bd161a;
+    --mahjong-ink-maroon: #80431f;
+    --mahjong-ink-red: #bd161a;
+    --mahjong-ink-brown: #1b1a16;
+    --mahjong-ink-rosette: #1b1a16;
+    --mahjong-ink-turtle: #80431f;
+    --mahjong-ink-turtle-line: var(--mahjong-tile-bg);
+    --mahjong-ink-tiger-ring: #25543a;
+    --mahjong-ink-tiger-line: #1b1a16;
+    --mahjong-ink-tiger-mouth: #bd161a;
+    --mahjong-default-000-fff: #1b1a16;
+    --mahjong-default-000037-fff: #28426b;
+    --mahjong-default-004900-006300: #25543a;
+    --mahjong-default-004900-fff: #25543a;
+    --mahjong-default-142896-fff: #28426b;
+    --mahjong-default-19328c-fff: #28426b;
+    --mahjong-default-b93c3c-f0a023: #80431f;
+    --mahjong-default-d71e1e-b93c3c: #bd161a;
+    --mahjong-default-fff-000: var(--mahjong-tile-bg);
+    --mahjong-default-rim: #28426b;
+    --mahjong-default-chun: #bd161a;
+}
+
+.mahjong-light-limestone:not([data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *),
+.mahjong-hand.mahjong-theme-light.mahjong-light-limestone {
+    --mahjong-tile-back: #3f5f4a;
+}
+
+/* Grey paper with a charcoal back, black inks. */
+.mahjong-light-newsprint:not([data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *),
+.mahjong-hand.mahjong-theme-light.mahjong-light-newsprint,
+.mahjong-light-newsprint .mahjong-tile.mahjong-theme-light {
+    --mahjong-tile-bg: #e9e8e4;
+    --mahjong-tile-border: var(--mahjong-tile-side);
+    --mahjong-tile-side: #b8b6b0;
+    --mahjong-wall-edge: #8f8d87;
+    --mahjong-ink-navy: #181818;
+    --mahjong-ink-numeral: #181818;
+    --mahjong-ink-wind: #181818;
+    --mahjong-ink-green: #181818;
+    --mahjong-ink-hatsu: #2c5238;
+    --mahjong-ink-chun: #c0161a;
+    --mahjong-ink-maroon: #5e5a54;
+    --mahjong-ink-red: #c0161a;
+    --mahjong-ink-brown: #181818;
+    --mahjong-ink-rosette: #181818;
+    --mahjong-ink-turtle: #5e5a54;
+    --mahjong-ink-turtle-line: var(--mahjong-tile-bg);
+    --mahjong-ink-tiger-ring: #181818;
+    --mahjong-ink-tiger-line: #181818;
+    --mahjong-ink-tiger-mouth: #c0161a;
+    --mahjong-default-000-fff: #181818;
+    --mahjong-default-000037-fff: #181818;
+    --mahjong-default-004900-006300: #2c5238;
+    --mahjong-default-004900-fff: #181818;
+    --mahjong-default-142896-fff: #181818;
+    --mahjong-default-19328c-fff: #181818;
+    --mahjong-default-b93c3c-f0a023: #5e5a54;
+    --mahjong-default-d71e1e-b93c3c: #c0161a;
+    --mahjong-default-fff-000: var(--mahjong-tile-bg);
+    --mahjong-default-rim: #181818;
+    --mahjong-default-chun: #c0161a;
+}
+
+.mahjong-light-newsprint:not([data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *),
+.mahjong-hand.mahjong-theme-light.mahjong-light-newsprint {
+    --mahjong-tile-back: #3a3a3a;
 }
 
 /* NOTE Main container — centered by default (hands without melds shrink to their
@@ -147,8 +546,8 @@
 
 /* NOTE Hands with called melds span full width and left-align, so the melds can
    right-justify and the draw can center between the hand and the melds. */
-.mahjong-hand:has(.mahjong-hand-melds),
-.md-typeset .mahjong-hand:has(.mahjong-hand-melds) {
+.mahjong-hand:has(.mahjong-hand-melds, .mahjong-hand-kita),
+.md-typeset .mahjong-hand:has(.mahjong-hand-melds, .mahjong-hand-kita) {
     width: auto;
     margin: 1.8em;
 }
@@ -176,7 +575,7 @@
    Two auto left-margins (draw + melds) split the free space evenly, so the gap
    is equal on each side of the draw. Without melds the draw keeps its small
    margin above and stays next to the hand. */
-.mahjong-hand-row:has(.mahjong-hand-melds) .mahjong-hand-draw {
+.mahjong-hand-row:has(.mahjong-hand-melds, .mahjong-hand-kita) .mahjong-hand-draw {
     margin-left: auto;
 }
 
@@ -184,6 +583,16 @@
 .mahjong-hand-melds {
     flex: 0 0 auto;
     margin-left: auto;
+}
+
+/* NOTE Kita (sanma's nukidora) - set aside right of the melds */
+.mahjong-hand-kita {
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+.mahjong-hand-melds + .mahjong-hand-kita {
+    margin-left: var(--mahjong-meld-gap);
 }
 
 /* NOTE Tiles container - flexbox layout */
@@ -861,6 +1270,22 @@ symbol[id^="mj-marker-"] {
     --mahjong-table-inset: calc(var(--mahjong-tile-width) * 0.25);
 }
 
+/* Text on a table_color table is black or white, whichever reads better on that color
+   (white below OKLCH lightness 0.56, where the two contrast equally), instead of the
+   page's text color. The badges, center panel and score changes are derived from it. */
+@supports (color: oklch(from red l c h)) {
+    .mahjong-table-filled {
+        --mahjong-table-ink: oklch(from var(--mahjong-table-bg) round(1.06 - l, 1) 0 0);
+        --mahjong-caption-color: var(--mahjong-table-ink);
+        --mahjong-seat-bg: color-mix(in oklab, var(--mahjong-table-ink) 22%, var(--mahjong-table-bg));
+        --mahjong-table-center-bg: color-mix(in oklab, var(--mahjong-table-ink) 12%, transparent);
+        /* Dark green and red on a light table, light ones on a dark table. */
+        --mahjong-delta-positive: oklch(from var(--mahjong-table-bg) calc(0.45 + 0.4 * round(1.06 - l, 1)) 0.17 150);
+        --mahjong-delta-negative: oklch(from var(--mahjong-table-bg) calc(0.48 + 0.3 * round(1.06 - l, 1)) 0.2 25);
+        color: var(--mahjong-table-ink);
+    }
+}
+
 .mahjong-hand:has(.mahjong-table),
 .md-typeset .mahjong-hand:has(.mahjong-table) {
     container-type: inline-size;
@@ -948,7 +1373,8 @@ symbol[id^="mj-marker-"] {
     pointer-events: none;
 }
 
-.mahjong-player :is([role="img"], [title]) {
+.mahjong-player [role="img"],
+.mahjong-player [title] {
     pointer-events: auto;
 }
 
@@ -1000,18 +1426,37 @@ symbol[id^="mj-marker-"] {
 }
 
 .mahjong-table .mahjong-hand-draw,
-.mahjong-table .mahjong-hand-row:has(.mahjong-hand-melds) .mahjong-hand-draw {
+.mahjong-table .mahjong-hand-row:has(.mahjong-hand-melds, .mahjong-hand-kita) .mahjong-hand-draw {
     margin-left: 0;
 }
 
 /* Melds sit at the player's right corner, with the closed tiles centered in the space left
    of them, which also keeps those tiles out of the previous player's meld corner. */
-.mahjong-table .mahjong-hand-row:has(.mahjong-hand-melds) > .mahjong-hand-left {
+.mahjong-table .mahjong-hand-row:has(.mahjong-hand-melds, .mahjong-hand-kita) > .mahjong-hand-left {
     margin-left: auto;
 }
 
-.mahjong-table .mahjong-hand-melds {
+/* Hold the closed tiles back from the previous player's melds, which fill the corner. The spacer
+   gives way first when a row (e.g. of kans) needs the room; its margin cancels the gap after it. */
+.mahjong-table .mahjong-hand-row:has(.mahjong-hand-melds, .mahjong-hand-kita)::before {
+    content: "";
+    flex: 0 9999 calc(var(--mahjong-tile-width) * 2.75);
+    min-width: 0;
+    margin-right: calc(-1 * var(--mahjong-hand-section-gap, var(--mahjong-meld-gap) * 0.75));
+}
+
+.mahjong-table .mahjong-hand-melds,
+.mahjong-table .mahjong-hand-kita {
     margin-right: calc(var(--mahjong-tile-width) * 0.5);
+}
+
+/* Kita follow the melds into the player's right corner. */
+.mahjong-table .mahjong-hand-melds:has(+ .mahjong-hand-kita) {
+    margin-right: 0;
+}
+
+.mahjong-table .mahjong-hand-melds + .mahjong-hand-kita {
+    margin-left: 0;
 }
 
 /* The side players' tile edges point along their hand row, and keep their full depth as
@@ -1301,35 +1746,85 @@ symbol[id^="mj-marker-"] {
    number the tiles (and melds) from the end of their row so earlier ones sit higher.
    This also covers tiles that form their own stacking context (sideways, tsumogiri and
    called tiles), which a negative z-index on the edge can't reach. Rows past 24 tiles
-   share the lowest level. */
+   share the lowest level. Each rule names its children's classes (tile, meld, stack): a rule
+   ending in a bare :nth-last-child() is tried on every element of the page, these only on
+   tiles, melds and stacks. */
 .mahjong-player-shimo .mahjong-tile::before {
     z-index: -1;
 }
 
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(1) { z-index: 1; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(2) { z-index: 2; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(3) { z-index: 3; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(4) { z-index: 4; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(5) { z-index: 5; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(6) { z-index: 6; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(7) { z-index: 7; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(8) { z-index: 8; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(9) { z-index: 9; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(10) { z-index: 10; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(11) { z-index: 11; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(12) { z-index: 12; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(13) { z-index: 13; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(14) { z-index: 14; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(15) { z-index: 15; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(16) { z-index: 16; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(17) { z-index: 17; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(18) { z-index: 18; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(19) { z-index: 19; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(20) { z-index: 20; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(21) { z-index: 21; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(22) { z-index: 22; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(23) { z-index: 23; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(24) { z-index: 24; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(1),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(1),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(1) { z-index: 1; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(2),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(2),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(2) { z-index: 2; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(3),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(3),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(3) { z-index: 3; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(4),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(4),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(4) { z-index: 4; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(5),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(5),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(5) { z-index: 5; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(6),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(6),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(6) { z-index: 6; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(7),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(7),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(7) { z-index: 7; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(8),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(8),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(8) { z-index: 8; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(9),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(9),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(9) { z-index: 9; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(10),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(10),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(10) { z-index: 10; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(11),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(11),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(11) { z-index: 11; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(12),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(12),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(12) { z-index: 12; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(13),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(13),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(13) { z-index: 13; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(14),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(14),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(14) { z-index: 14; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(15),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(15),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(15) { z-index: 15; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(16),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(16),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(16) { z-index: 16; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(17),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(17),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(17) { z-index: 17; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(18),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(18),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(18) { z-index: 18; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(19),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(19),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(19) { z-index: 19; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(20),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(20),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(20) { z-index: 20; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(21),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(21),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(21) { z-index: 21; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(22),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(22),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(22) { z-index: 22; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(23),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(23),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(23) { z-index: 23; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(24),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(24),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(24) { z-index: 24; }
 
 /* NOTE Same-tile highlight - hovering a tile on a table outlines every visible copy, with a
    red 5 counting as a 5. The outline sits inside the tile's face, where its edge and its
@@ -1338,7 +1833,8 @@ symbol[id^="mj-marker-"] {
 .mahjong-table:has([data-tile="2m"]:hover) [data-tile="2m"],
 .mahjong-table:has([data-tile="3m"]:hover) [data-tile="3m"],
 .mahjong-table:has([data-tile="4m"]:hover) [data-tile="4m"],
-.mahjong-table:has(:is([data-tile="5m"], [data-tile="0m"]):hover) :is([data-tile="5m"], [data-tile="0m"]),
+.mahjong-table:has(:is([data-tile="5m"], [data-tile="0m"]):hover) [data-tile="5m"],
+.mahjong-table:has(:is([data-tile="5m"], [data-tile="0m"]):hover) [data-tile="0m"],
 .mahjong-table:has([data-tile="6m"]:hover) [data-tile="6m"],
 .mahjong-table:has([data-tile="7m"]:hover) [data-tile="7m"],
 .mahjong-table:has([data-tile="8m"]:hover) [data-tile="8m"],
@@ -1347,7 +1843,8 @@ symbol[id^="mj-marker-"] {
 .mahjong-table:has([data-tile="2p"]:hover) [data-tile="2p"],
 .mahjong-table:has([data-tile="3p"]:hover) [data-tile="3p"],
 .mahjong-table:has([data-tile="4p"]:hover) [data-tile="4p"],
-.mahjong-table:has(:is([data-tile="5p"], [data-tile="0p"]):hover) :is([data-tile="5p"], [data-tile="0p"]),
+.mahjong-table:has(:is([data-tile="5p"], [data-tile="0p"]):hover) [data-tile="5p"],
+.mahjong-table:has(:is([data-tile="5p"], [data-tile="0p"]):hover) [data-tile="0p"],
 .mahjong-table:has([data-tile="6p"]:hover) [data-tile="6p"],
 .mahjong-table:has([data-tile="7p"]:hover) [data-tile="7p"],
 .mahjong-table:has([data-tile="8p"]:hover) [data-tile="8p"],
@@ -1356,7 +1853,8 @@ symbol[id^="mj-marker-"] {
 .mahjong-table:has([data-tile="2s"]:hover) [data-tile="2s"],
 .mahjong-table:has([data-tile="3s"]:hover) [data-tile="3s"],
 .mahjong-table:has([data-tile="4s"]:hover) [data-tile="4s"],
-.mahjong-table:has(:is([data-tile="5s"], [data-tile="0s"]):hover) :is([data-tile="5s"], [data-tile="0s"]),
+.mahjong-table:has(:is([data-tile="5s"], [data-tile="0s"]):hover) [data-tile="5s"],
+.mahjong-table:has(:is([data-tile="5s"], [data-tile="0s"]):hover) [data-tile="0s"],
 .mahjong-table:has([data-tile="6s"]:hover) [data-tile="6s"],
 .mahjong-table:has([data-tile="7s"]:hover) [data-tile="7s"],
 .mahjong-table:has([data-tile="8s"]:hover) [data-tile="8s"],
@@ -1462,9 +1960,9 @@ symbol[id^="mj-marker-"] {
 }
 
 /* Play in the middle column, centered on the figure, with equal columns either side: the round
-   at the left edge and the backward steps against Play; the forward steps and speed after it,
-   and the toggles, under the step counter, at the right edge. Bottom-aligned, so the buttons
-   line up with the toggles under the counter. */
+   and the toggles at the left edge and the backward steps against Play; the forward steps and
+   speed after it, and the share button, under the step counter, at the right edge.
+   Bottom-aligned, so the buttons line up with the share button under the counter. */
 .mahjong-paifu-nav {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
@@ -1482,22 +1980,63 @@ symbol[id^="mj-marker-"] {
     justify-content: flex-end;
 }
 
-/* The round and copy link at the left edge. */
-.mahjong-paifu-link {
+/* The round and the toggles at the left edge. */
+.mahjong-paifu-toggles {
+    display: flex;
+    gap: 0.3em;
     margin-right: auto;
 }
 
-/* The toggles at the right edge, the step counter small and right-aligned above them. */
-.mahjong-paifu-toggles {
+/* The share menu's button at the right edge, the step counter small and right-aligned above it. */
+.mahjong-paifu-share {
+    position: relative;
     display: grid;
-    grid-template-columns: auto auto;
-    gap: 0.2em 0.3em;
+    gap: 0.2em;
+    justify-items: end;
     margin-left: auto;
 }
 
+/* The share menu drops down from its button, over the timeline, lined up with its right edge. */
+.mahjong-paifu-share-menu {
+    position: absolute;
+    top: calc(100% + 0.3em);
+    right: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    min-width: max-content;
+    padding: 0.25em;
+    color: var(--md-default-fg-color, CanvasText);
+    background: var(--md-default-bg-color, Canvas);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.mahjong-paifu-share-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.4em 0.6em;
+    font: inherit;
+    line-height: 1.2;
+    color: inherit;
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: 4px;
+}
+
+.mahjong-paifu-share-item:hover,
+.mahjong-paifu-share-item:focus-visible {
+    background: var(--mahjong-seat-bg);
+    outline: none;
+}
+
 /* Too narrow for equal columns (they need about 36em, in the controls' font size): the step
-   buttons get a row to themselves, Play still in the middle, and below them the round and copy
-   link at the left, the toggles (under the counter) at the right, and the speed between. */
+   buttons get a row to themselves, Play still in the middle, and below them the round and the
+   toggles at the left, the share menu (under the counter) at the right, and the speed between. */
 @container mahjong-paifu (max-width: 38em) {
     .mahjong-paifu-nav {
         display: flex;
@@ -1520,7 +2059,7 @@ symbol[id^="mj-marker-"] {
     .mahjong-paifu-round,
     .mahjong-paifu-speed,
     .mahjong-paifu-toggles,
-    .mahjong-paifu-link {
+    .mahjong-paifu-share {
         order: 1;
     }
 }
@@ -1595,8 +2134,8 @@ symbol[id^="mj-marker-"] {
 .mahjong-paifu-tsumogiri[aria-pressed="false"] .mahjong-paifu-icon-lightbulb,
 .mahjong-paifu-hands[aria-pressed="true"] .mahjong-paifu-icon-hand-off,
 .mahjong-paifu-hands[aria-pressed="false"] .mahjong-paifu-icon-hand,
-.mahjong-paifu-link:not(.is-copied) .mahjong-paifu-icon-check,
-.mahjong-paifu-link.is-copied .mahjong-paifu-icon-link {
+.mahjong-paifu-share-toggle:not(.is-done) .mahjong-paifu-icon-check,
+.mahjong-paifu-share-toggle.is-done .mahjong-paifu-icon-message-square-share {
     display: none;
 }
 
@@ -1898,11 +2437,9 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
 }
 
 .mahjong-paifu-counter {
-    grid-column: 1 / -1;
     font-size: 0.75em;
     line-height: 1;
     white-space: nowrap;
-    text-align: right;
     font-variant-numeric: tabular-nums;
 }
 
@@ -2611,19 +3148,91 @@ a.mahjong-history-game {
 }
 
 /* Error display */
+/* A block that couldn't be drawn: a title, then a row per problem with the block's line it's
+   about (its bad value marked) and the message. */
 .mahjong-error {
-    display: inline-block;
-    padding: 0.75em 1em;
-    background: var(--mahjong-error-bg);
+    display: grid;
+    /* Shared by every row, so their lines and messages line up. */
+    grid-template-columns: 2em minmax(0, max-content) minmax(12em, 1fr);
+    margin: 1em 0;
     border: 1px solid var(--mahjong-error-border);
-    border-radius: 4px;
-    color: var(--mahjong-error-color);
-    font-family: monospace;
-    font-size: 0.9em;
+    border-radius: 6px;
+    overflow: hidden;
+    font-size: 0.85em;
+    line-height: 1.45;
 }
 
-.mahjong-error strong {
-    color: var(--mahjong-error-border);
+.mahjong-error-title {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 0.45em;
+    align-items: center;
+    padding: 0.45em 0.8em;
+    background: var(--mahjong-error-bg);
+    color: var(--mahjong-error-title);
+    font-weight: 600;
+}
+
+.mahjong-error-icon {
+    flex: none;
+    color: var(--mahjong-error-icon);
+}
+
+.mahjong-error-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    column-gap: 0.75em;
+    align-items: baseline;
+    padding: 0.45em 0.8em;
+    border-top: 1px solid var(--mahjong-error-border);
+}
+
+.mahjong-error-general .mahjong-error-message {
+    grid-column: 2 / -1;
+}
+
+.mahjong-error-line {
+    color: var(--mahjong-error-color);
+    opacity: 0.7;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9em;
+    text-align: right;
+}
+
+.mahjong-error .mahjong-error-source {
+    justify-self: start;
+    padding: 0.1em 0.45em;
+    border-radius: 3px;
+    background: var(--mahjong-error-code);
+    color: inherit;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.95em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.mahjong-error-source mark {
+    padding: 0 0.1em;
+    border-radius: 2px;
+    background: var(--mahjong-error-mark);
+    outline: 1px solid var(--mahjong-error-accent);
+    color: inherit;
+}
+
+.mahjong-error-message b {
+    color: var(--mahjong-error-accent);
+}
+
+/* On a narrow screen, the message goes under its line. */
+@media (max-width: 600px) {
+    .mahjong-error {
+        grid-template-columns: 2em minmax(0, 1fr);
+    }
+
+    .mahjong-error-message {
+        grid-column: 2;
+    }
 }
 
 /* Responsive adjustments for mobile devices */
@@ -2646,16 +3255,16 @@ a.mahjong-history-game {
        tiles get maximum room (combined with overflow-x above for anything still wider). */
     .mahjong-hand,
     .md-typeset .mahjong-hand,
-    .mahjong-hand:has(.mahjong-hand-melds),
-    .md-typeset .mahjong-hand:has(.mahjong-hand-melds) {
+    .mahjong-hand:has(.mahjong-hand-melds, .mahjong-hand-kita),
+    .md-typeset .mahjong-hand:has(.mahjong-hand-melds, .mahjong-hand-kita) {
         width: auto;
         max-width: none;
         margin-left: -0.6rem;
         margin-right: -0.6rem;
     }
 
-    /* No-meld hands: keep the tiles centered within the now full-width block */
-    .mahjong-hand:not(:has(.mahjong-hand-melds)) .mahjong-hand-row {
+    /* No-meld (or kita) hands: keep the tiles centered within the now full-width block */
+    .mahjong-hand:not(:has(.mahjong-hand-melds, .mahjong-hand-kita)) .mahjong-hand-row {
         justify-content: center;
     }
 
@@ -2694,11 +3303,6 @@ a.mahjong-history-game {
         --mahjong-discard-offset: max(calc(var(--mahjong-tile-width) * 0.15), 3px);
     }
 
-    /* Hold the closed tiles back from the previous player's melds, which fill the corner. */
-    .mahjong-table .mahjong-hand-row:has(.mahjong-hand-melds) > .mahjong-hand-left {
-        padding-left: calc(var(--mahjong-tile-width) * 2.75);
-    }
-
     /* A riichi tile in the bottom player's first row runs a tile's overhang past the center,
        so shimocha's pile keeps clear of it. */
     .mahjong-player-shimo > .mahjong-discards {
@@ -2712,7 +3316,7 @@ a.mahjong-history-game {
 
     /* Auto margins collapse when a hand fills its row, so keep a minimum between sections.
        :where() leaves the table's own section gap in charge there. */
-    .mahjong-hand-row:where(:has(.mahjong-hand-melds)) {
+    .mahjong-hand-row:where(:has(.mahjong-hand-melds, .mahjong-hand-kita)) {
         column-gap: var(--mahjong-meld-gap);
     }
 }
