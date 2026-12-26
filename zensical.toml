@@ -203,7 +203,9 @@ auto_append = [
 [project.markdown_extensions.pymdownx_mahjong]
 theme = "auto"
 closed_kan_style = "outer"
-tile_back_color = "#e7b246"
+tiles = "vintage"
+light_theme = "limestone"
+dark_theme = "midnight"
 table_color = ""
 [project.markdown_extensions.pymdownx.superfences]
 custom_fences = [
