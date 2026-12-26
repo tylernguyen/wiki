@@ -1,0 +1,58 @@
+<!-- LINK Modifies https://github.com/zensical/ui/blob/master/src/partials/toc.html
+     Copyright (c) 2026 Zensical and contributors
+     SPDX-License-Identifier: MIT
+-->
+
+{% import "partials/language.html" as lang with context %}
+
+<!-- Determine title -->
+{% set title = lang.t("toc") %}
+{% if config.mdx_configs.toc and config.mdx_configs.toc.title %}
+  {% set title = config.mdx_configs.toc.title %}
+{% endif %}
+
+<!-- Table of contents -->
+<nav class="md-nav md-nav--secondary" aria-label="{{ title | e }}">
+  {% set toc = page.toc %}
+  {% set first = toc | first %}
+  {% if first and first.level == 1 %}
+    {% set toc = first.children %}
+  {% endif %}
+  {% if toc %}
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      {{ title }}
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      {% for toc_item in toc %}
+        <!-- SECTION Customization: show categories on blog listing pages,
+             where toc entries and posts share the same order -->
+        {% set post = posts[loop.index0] if posts else none %}
+        {% if post and post.categories %}
+          <li class="md-nav__item">
+            <a href="{{ toc_item.url }}" class="md-nav__link">
+              <span class="md-ellipsis">
+                <span class="md-typeset">
+                  {{ toc_item.content }}
+                </span>
+              </span>
+              <span class="md-nav__category">
+                {%- for category in post.categories -%}
+                  {%- if post.categories | length > 1 -%}
+                    <abbr title="{{ category.title | striptags | e }}">{{ category.title[:4] }}</abbr>
+                  {%- else -%}
+                    {{ category.title }}
+                  {%- endif -%}
+                  {%- if not loop.last %}, {% endif -%}
+                {%- endfor -%}
+              </span>
+            </a>
+          </li>
+        {% else %}
+          {% include "partials/toc-item.html" %}
+        {% endif %}
+        <!-- !SECTION Customization -->
+      {% endfor %}
+    </ul>
+  {% endif %}
+</nav>
